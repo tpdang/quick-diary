@@ -86,7 +86,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.1.1';
+const VERSION = 'v0.1.2';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -162,9 +162,9 @@ function drawDay(t) {
   app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
     '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title, if you want one" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
     '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
-    '<div class="fill">' + (hasPh ? '' : photoBtn('btn', 'Fill in from photos')) + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
+    '<p class="saved" id="sv" hidden></p><div class="fill">' + (hasPh ? '' : photoBtn('btn', 'Fill in from photos')) + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
     '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 'button') : gapHtml(i.t, k, k === 0 && !words ? (now ? 'What happened today?' : 'What happened?') : k === last && k ? 'And then?' : '', nameGap(d, k))).join('') + '</div>' +
-    '<div class="rest" data-a="end"></div><p class="saved" id="sv"></p>';
+    '<div class="rest" data-a="end"></div>';
   const c = app.querySelector('[aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23;
   thumbs(); status(); weather(t, d); if (now && !C.placeLine(d)) autoHere();
   if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } delete V.hit; }
@@ -288,7 +288,8 @@ async function weather(t, d) {
     if (r.daily.temperature_2m_max[0] == null) return; d.wx = { hi: r.daily.temperature_2m_max[0], lo: r.daily.temperature_2m_min[0], code: r.daily.weather_code[0], at: Date.now(), fin: !now }; saveDay(t, d);
     const m = app.querySelector('.meta'); if (V.s === 'day' && DAY === d && m) m.innerHTML = metaLine(d); } catch (e) { /* next time */ }
 }
-function status() { const e = $('sv'); if (e) e.textContent = 'Saved on this ' + (/iPhone|iPod/.test(navigator.userAgent) ? 'phone' : 'device') + '.' + (ERR ? ' ' + ERR : ''); }
+/** Only speaks up when the calendar has a problem; where things are saved is in Settings. */
+function status() { const e = $('sv'); if (e) { e.hidden = !ERR; e.textContent = ERR ? 'Calendar: ' + ERR : ''; } }
 
 // ---------- sheets ----------
 const sheet = h => { $('sheet').innerHTML = h; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }, row = (a, n, c, x) => '<button class="row ' + (c || '') + '" data-a="' + a + '"' + (x || '') + '><span>' + n + '</span></button>';
@@ -312,7 +313,7 @@ function fixSheet(i) {
   dlg.dataset.id = i.id; if (i.k === 'ph') thGet(i.id).then(l => { if ($('pics')) $('pics').innerHTML = l.map(s => '<img alt="" src="' + s + '">').join(''); });
 }
 dlg.addEventListener('close', () => { const f = $('fn'), i = f && DAY && DAY.items.find(x => x.id === dlg.dataset.id); if (i && f.value.trim() && f.value.trim() !== C.label(i)) { i.name = f.value.trim(); i.own = 1; saveDay(tripOf(V.t), DAY); WAIT = true; } $('sheet').innerHTML = ''; if (WAIT && V.s === 'day' && !typing()) { WAIT = false; keep(draw); } });
-const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Your calendar is connected through QuickCal' + (CAL.at ? ', last read ' + new Date(CAL.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'To fill in calendar events, paste your QuickGym or QuickCal link here once.') + '</p>' + (KEY ? '' : '<label class="field">Link<input id="kk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="acts"><button class="btn main" data-a="key">Connect</button></div>') +
+const settings = () => sheet('<h3>Settings</h3><p class="note">Everything you write is saved on this ' + (/iPhone|iPod/.test(navigator.userAgent) ? 'phone' : 'device') + ' only, as you type.</p><p class="note">' + (KEY ? 'Your calendar is connected through QuickCal' + (CAL.at ? ', last read ' + new Date(CAL.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'To fill in calendar events, paste your QuickGym or QuickCal link here once.') + '</p>' + (KEY ? '' : '<label class="field">Link<input id="kk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="acts"><button class="btn main" data-a="key">Connect</button></div>') +
   '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
 async function give(name, text, type) { const f = new File([text], name, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
 async function restore(f) { try { const b = JSON.parse(await f.text()); if (b.app !== 'QuickDiary') throw 0; let n = 0; b.trips.forEach(t => { const h = tripOf(t.id); if (!h) TRIPS.push(t); else if (C.newer(h, t) === t) Object.assign(h, t); }); store.set('trips', TRIPS); b.days.forEach(x => { const k = 'd:' + x.trip + ':' + x.d.y, h = store.get(k, null); if (C.newer(h, x.d) === x.d) { store.set(k, x.d); n++; } }); dlg.close(); draw(); toast(n + (n === 1 ? ' day' : ' days') + ' loaded.'); } catch (e) { toast('That isn’t a QuickDiary backup file.'); } }
