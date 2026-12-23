@@ -3,7 +3,7 @@
  * A day is a list that always alternates: words, a fixed point, words, a fixed point, words.
  *   {k:'t', t:'line\nline'}                              your words, one line per dash
  *   {k:'ev', id, m, e, name, loc}                        a calendar event (m, e: minutes after the day's midnight)
- *   {k:'ph', id, m, e, n, ts, lat, lon, pl, name}        photos taken together (ts: their times in seconds)
+ *   {k:'ph', id, m, e, ps, lat, lon, pl, name}           photos taken together (ps: [{i: photo id, s: its time in seconds, z: file size}])
  */
 (function (root) {
   'use strict';
@@ -46,14 +46,37 @@
     return tidy([...items.slice(0, i), a, ...items.slice(i)]);
   }
   const remove = (items, id) => tidy((items || []).filter(x => x.id !== id));
+  /** The day as one flat list, a line or a fixed point each: what dragging works on. */
+  const flat = items => (items || []).flatMap(x => x.k === 't' ? lines(x.t).map(t => ({ k: 't', t })) : [x]);
+  /** Puts the thing at place `from` of the flat list in front of the one at `to`. */
+  function moveTo(items, from, to) { const f = flat(items), [x] = f.splice(from, 1); if (!x) return tidy(items); f.splice(to > from ? to - 1 : to, 0, x); return tidy(f); }
+  const putAt = (items, x, to) => { const f = flat(items); f.splice(Math.min(to, f.length), 0, x); return tidy(f); };
+  /** A photo group's times follow the photos in it. */
+  function fit(g) { g.ps.sort((a, b) => a.s - b.s); g.m = Math.floor(g.ps[0].s / 60); g.e = Math.floor(g.ps[g.ps.length - 1].s / 60); return g; }
+  const groupOf = (items, pid) => items.find(x => x.k === 'ph' && x.ps.some(p => p.i === pid));
+  /** Takes one photo out of its group (an empty group goes too). */
+  function dropPhoto(items, pid) { const g = groupOf(items, pid); if (!g) return tidy(items); g.ps = g.ps.filter(p => p.i !== pid); if (!g.ps.length) return remove(items, g.id); fit(g); return tidy(items); }
+  /** Moves one photo: into another group (join), or to its own spot in the flat list (at). */
+  function movePhoto(items, pid, to, id) {
+    const g = groupOf(items, pid); if (!g || to.join === g.id) return tidy(items);
+    const p = g.ps.find(x => x.i === pid);
+    if (to.join) { const h = items.find(x => x.id === to.join); if (!h) return tidy(items); h.ps.push(p); fit(h); return dropPhoto2(items, g, pid); }
+    if (g.ps.length === 1) return moveTo(items, flat(items).indexOf(g), to.at);
+    const n = fit({ k: 'ph', id, ps: [p], lat: g.lat, lon: g.lon, pl: g.pl, name: g.name }); if (g.own) n.own = 1;
+    return dropPhoto2(putAt(items, n, to.at), g, pid);
+  }
+  function dropPhoto2(items, g, pid) { g.ps = g.ps.filter(p => p.i !== pid); if (!g.ps.length) return remove(items, g.id); fit(g); return tidy(items); }
+  /** Days from before v0.2 listed only the photos' times. `o`: which of the group's old small previews is this photo's. */
+  function upgrade(items) {
+    for (const g of items || []) if (g.k === 'ph' && !g.ps) { const n = g.ts.length, st = Math.max(1, Math.floor(n / 4)); g.ps = g.ts.map((s, k) => { const p = { i: g.id + '-' + k, s }; if (k % st === 0 && k / st < 4) p.o = k / st; return p; }); delete g.ts; delete g.n; }
+    return items;
+  }
   /** Moves a fixed point past one of your lines (or past the next fixed point, when there are no words between). */
   function move(items, id, dir) {
-    const flat = [];
-    for (const x of items) if (x.k === 't') lines(x.t).forEach(t => flat.push({ k: 't', t })); else flat.push(x);
-    const i = flat.findIndex(x => x.id === id), j = i + dir;
-    if (i < 0 || j < 0 || j >= flat.length) return tidy(items);
-    [flat[i], flat[j]] = [flat[j], flat[i]];
-    return tidy(flat);
+    const f = flat(items), i = f.findIndex(x => x.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= f.length) return tidy(items);
+    [f[i], f[j]] = [f[j], f[i]];
+    return tidy(f);
   }
   /** Your calendar choices, S: {off: [calendars turned off], never: [event names never to fill in], all: 'none' | 'one' | 'all'}. */
   const wanted = (e, S) => !(S.off || []).includes(e.c) && !(S.never || []).includes(fold(e.name).trim());
@@ -90,24 +113,18 @@
     }
     return out;
   }
-  /** Adds photos to a day. Ones already there are skipped; ones close in time to a group join it. Returns how many went in. */
+  /** Adds photos to a day. Ones already there keep their place; new ones close in time to a group join it. Each gets its id (p.i). Returns how many are new. */
   function addPhotos(day, photos, uid) {
-    const seen = new Set(day.items.filter(x => x.k === 'ph').flatMap(x => x.ts));
-    const fresh = photos.filter(p => !seen.has(p.s) && seen.add(p.s));
+    const had = day.items.filter(x => x.k === 'ph').flatMap(x => x.ps), used = new Set(), fresh = [];
+    const same = f => { for (const p of photos) if (!p.i) { const q = had.find(h => h.s === p.s && !used.has(h) && f(h, p)); if (q) { used.add(q); p.i = q.i; if (p.z) q.z = p.z; } } };
+    same((h, p) => h.z && h.z === p.z); same(() => true);
+    for (const p of photos) if (!p.i) { p.i = 'p' + uid(); fresh.push(p); }
     for (const g of groups(fresh)) {
-      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null);
+      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null), ps = g.map(p => ({ i: p.i, s: p.s, z: p.z || 0 }));
       const near = day.items.find(x => x.k === 'ph' && m <= x.e + GAP && e >= x.m - GAP &&
         !(spot && x.lat != null && km(spot.lat, spot.lon, x.lat, x.lon) > 1.5));
-      if (near) {
-        near.ts = near.ts.concat(g.map(p => p.s)).sort((a, b) => a - b); near.n = near.ts.length;
-        near.m = Math.min(near.m, m); near.e = Math.max(near.e, e);
-        if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; }
-        g.forEach(p => { p.to = near.id; });
-      } else {
-        const id = 'ph' + uid();
-        day.items = insert(day.items, { k: 'ph', id, m, e, n: g.length, ts: g.map(p => p.s), lat: spot ? spot.lat : null, lon: spot ? spot.lon : null, pl: '', name: '' });
-        g.forEach(p => { p.to = id; });
-      }
+      if (near) { near.ps.push(...ps); fit(near); if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; } }
+      else day.items = insert(day.items, { k: 'ph', id: 'ph' + uid(), m, e, ps, lat: spot ? spot.lat : null, lon: spot ? spot.lon : null, pl: '', name: '' });
     }
     return fresh.length;
   }
@@ -180,7 +197,7 @@
     }
     return out;
   }
-  const label = i => i.k === 'ev' ? i.name : i.name || i.pl || (i.n === 1 ? 'Photo' : 'Photos');
+  const label = i => i.k === 'ev' ? i.name : i.name || i.pl || (i.ps.length === 1 ? 'Photo' : 'Photos');
   function placesOf(day) {
     const s = []; for (const i of (day && day.items) || []) if (i.k === 'ph' && (i.name || i.pl)) { const n = i.name || i.pl; if (!s.includes(n)) s.push(n); }
     return s;
@@ -225,7 +242,7 @@
   /** Changed on two devices: the one written last wins, day by day. */
   const newer = (a, b) => !a ? b : !b ? a : (b.up || 0) > (a.up || 0) ? b : a;
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, move, wanted, allDay, addEvents, km, groups, addPhotos, exif,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, newer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);
