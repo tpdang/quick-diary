@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="QuickDiary">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="icon3-180.png"><link rel="icon" href="icon3-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon4-180.png"><link rel="icon" href="icon4-180.png"><link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:light dark;--page:#fff;--group:#f2f2f7;--card:#fff;--fill:#f1f1f5;--text:#0b0b0c;--sec:#66666c;--ter:#85858b;--sep:#dcdce1;--acc:#a84b00;--on:#fff;--glass:rgba(250,250,252,.78);--red:#c9251c}
 @media (prefers-color-scheme:dark){:root{--page:#000;--group:#000;--card:#1c1c1e;--fill:#1a1a1c;--text:#f4f4f6;--sec:#a5a5ac;--ter:#7f7f86;--sep:#333338;--acc:#ffb454;--on:#271500;--glass:rgba(34,34,37,.78);--red:#ff6961}}
@@ -108,7 +108,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.3.1';
+const VERSION = 'v0.3.2';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
