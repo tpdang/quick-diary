@@ -126,7 +126,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script><script src="story.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.8.1';
+const VERSION = 'v0.8.2';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -209,8 +209,8 @@ async function mapPic(t) { const r = await pGet('s:' + t.id); if (!r || !r.b) re
 function mapSoon(t) { mapPic(t); clearTimeout(TT); TT = setTimeout(() => mapJs().then(m => { if (V.s === 'trip' && V.t === t.id && !VIEW && !DRAG && !picking() && app.querySelector('.mtile')) m.preview(t, () => mapPic(t)); }, () => {}), 700); }
 function drawHome() {
   const l = trips(); nav('', (l.length ? B('find', I.find, 'Search') : '') + B('settings', I.more, 'Settings'));
-  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + ' <small class="ver">' + VERSION + '</small></h1>' + (l.length ? '<div class="list">' + l.map(t => { const n = daysOf(t).filter(C.hasWords).length;
-    return '<button class="row" data-a="trip" data-id="' + t.id + '"><span><b>' + esc(t.name) + '</b><small>' + C.fmtDay(t.start) + ', ' + t.start.slice(0, 4) + ' · ' + n + (n === 1 ? ' day written' : ' days written') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>'
+  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + ' <small class="ver">' + VERSION + '</small></h1>' + (l.length ? '<div class="list">' + l.map(t => { const d = daysOf(t).filter(filled), n = d.length ? span(t).length : 0, ps = C.count(d.flatMap(x => x.items.flatMap(i => i.k === 'ph' ? i.ps : []))); // (the same number of days as on the trip's own page)
+    return '<button class="row" data-a="trip" data-id="' + t.id + '"><span><b>' + esc(t.name) + '</b><small>' + [C.at(t.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), n ? n + (n === 1 ? ' day' : ' days') : '', ps].filter(Boolean).join(' · ') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>'
     : '<p class="note">Write down each day of a trip at night, one line per thing. Your calendar and photos fill in the times and places around it.</p>') +
     (KEY ? '' : conn().replace('<label', '<b>Save it online</b><p class="note">Connect it once, and everything you write also saves in your own Google account by itself. A diary that’s already there loads.</p><label')) +
     '<div class="acts"><button class="btn main" data-a="new">New trip</button><button class="btn" data-a="paste">Paste from Notes</button>' + (l.length ? '' : '<label class="btn">Load a backup<input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label>') + '</div>' + (KEY ? '<p class="note net">' + netLine() + '</p>' : '');
@@ -387,10 +387,12 @@ function fillEvents(t, d) { if (d.y > C.today()) return false; const all = CAL.a
 function refresh() { if (V.s !== 'day') { if (V.s !== 'find' && !dlg.open) keep(draw); return; } if (typing() || dlg.open || DRAG || VIEW) { WAIT = true; status(); } else keep(draw); }
 
 let TOWNS; const towns = () => TOWNS || (TOWNS = fetch('places.txt').then(r => r.text()).then(C.readPlaces).catch(() => { TOWNS = null; return []; }));
-/** Makes a photo's big picture (1600 px: sharp on the phone, about a tenth of the original's size) and its small one, away from the page (a worker), so nothing stutters. */
-const PICS = `onmessage = async e => { const { n, f } = e.data; try { const b = await createImageBitmap(f), W = b.width, H = b.height, k = Math.min(1, 1600 / Math.max(W, H)), s = 320 / Math.min(W, H);
+/** The big picture's longest side and how much it's squeezed: about 23 MB for 100 photos (owner's pick, 2026-12-23; it was 1600 and .82, 40 MB). The originals stay in Photos. */
+const LONG = 1280, SQUEEZE = .75;
+/** Makes a photo's big picture and its small one, away from the page (a worker), so nothing stutters. */
+const PICS = `onmessage = async e => { const { n, f } = e.data; try { const b = await createImageBitmap(f), W = b.width, H = b.height, k = Math.min(1, ${LONG} / Math.max(W, H)), s = 320 / Math.min(W, H);
   const put = async (w, h, q, x, y, a, c) => { const o = new OffscreenCanvas(w, h), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, x, y, a, c); return o.convertToBlob({ type: 'image/jpeg', quality: q }); };
-  const w = Math.round(W * k), h = Math.round(H * k), tiny = await put(320, 320, .76, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s), full = await (await put(w, h, .82, 0, 0, w, h)).arrayBuffer(); b.close();
+  const w = Math.round(W * k), h = Math.round(H * k), tiny = await put(320, 320, .76, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s), full = await (await put(w, h, ${SQUEEZE}, 0, 0, w, h)).arrayBuffer(); b.close();
   postMessage({ n, W, H, full, tiny: new FileReaderSync().readAsDataURL(tiny) }, [full]); } catch (x) { postMessage({ n }); } }`;
 let WK = null, WN = 0; const JOBS = new Map(); // (WK: two of them, so hundreds of photos take half as long; 0: this browser can't)
 function away(f) {
@@ -406,8 +408,24 @@ async function pictures(f, turn) {
   } finally { URL.revokeObjectURL(u); i.src = ''; }
 }
 async function shrink(i, W, H) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.min(1, 1600 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k); g.drawImage(i, 0, 0, c.width, c.height);
-  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)), full = b && await b.arrayBuffer(), s = 320 / Math.min(W, H); c.width = c.height = 320; g.drawImage(i, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s); const tiny = c.toDataURL('image/jpeg', .76); c.width = c.height = 0; return { full, tiny };
+  const c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.min(1, LONG / Math.max(W, H)); g.imageSmoothingQuality = 'high'; c.width = Math.round(W * k); c.height = Math.round(H * k); g.drawImage(i, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', SQUEEZE)), full = b && await b.arrayBuffer(), s = 320 / Math.min(W, H); c.width = c.height = 320; g.drawImage(i, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s); const tiny = c.toDataURL('image/jpeg', .76); c.width = c.height = 0; return { full, tiny };
+}
+/**
+ * Photos kept before v0.8.2 were bigger: makes them this size too, one at a time while nothing else is going on. A photo is only replaced once its smaller copy is ready and is really a picture; closed halfway, it goes on the next time.
+ * (Safari reuses the room for new photos; it doesn't give it back to the iPhone.)
+ */
+let SLIM = 0; async function slim() { if (SLIM++) return; do { SLIM = 1; await slimAll().catch(() => {}); } while (SLIM > 1); SLIM = 0; } // (asked for again meanwhile, after a backup came in: once more)
+async function slimAll() {
+  if (store.get('slim', 0) === LONG) return; let ks; try { ks = (await idb('readonly', s => s.getAllKeys())).filter(k => k[0] === 'f' && k[1] === ':'); } catch (e) { return; } const rest = ms => new Promise(r => setTimeout(r, ms)), had = store.get('slimmed', 0); let saved = had, odd = 0;
+  for (const k of ks) {
+    while (document.hidden || DRAG || VIEW || typing() || picking() || FRESH.size || document.body.classList.contains('m')) await rest(1500);
+    const old = await pGet(k); if (!old || !old.byteLength) continue; const z = C.jpegSize(new Uint8Array(old)); if (z && Math.max(z.w, z.h) <= LONG) continue;
+    try { const f = new Blob([old], { type: 'image/jpeg' }), r = await pictures(f), n = r && r.full, q = n && C.jpegSize(new Uint8Array(n)); if (!q || Math.max(q.w, q.h) > LONG || Math.abs(q.w / q.h - (z ? z.w / z.h : q.w / q.h)) > .02) { odd++; continue; } if (n.byteLength >= old.byteLength) continue;
+      await idb('readwrite', s => { const c = s.get(k); c.onsuccess = () => { if (c.result && c.result.byteLength === old.byteLength) s.put(n, k); }; }); saved += old.byteLength - n.byteLength; store.set('slimmed', saved); } catch (e) { odd++; }
+    await rest(60);
+  }
+  if (!odd && SLIM === 1) store.set('slim', LONG); store.del('slimmed'); if (saved > 1e6) toast('Your photos are smaller now: ' + Math.round(saved / 1048576) + ' MB free for new ones.', 0, 5000);
 }
 /**
  * A video's still, and a short silent preview: up to 14 small frames spread over it, about 0.3 MB whatever its length.
@@ -686,7 +704,7 @@ function shutView() {
 addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
 const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Everything you write is saved on this ' + DEV + ' as you type, and a few seconds later in your own Google account, in a Sheet called QuickDiary.</p><p class="note net">' + netLine() + '</p>' : 'Everything you write is only on this ' + DEV + ' so far. Connect it once and it also saves in your own Google account by itself, and your calendar fills in.</p>') +
   (!KEY || /key/.test(NET + ERR) ? conn() : '') + '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') + row('mylink', 'Copy this diary’s link') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label></div>' +
-  (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The full-size ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + '. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search on the map: Photon by komoot. Town names: GeoNames (CC BY 4.0). Airports: OurAirports. Outlines: Natural Earth. Weather: Open-Meteo.com (CC BY 4.0).</p>');
+  (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The larger ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + '. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search on the map: Photon by komoot. Town names: GeoNames (CC BY 4.0). Airports: OurAirports. Outlines: Natural Earth. Weather: Open-Meteo.com (CC BY 4.0).</p>');
 async function give(f) { const name = f.name; try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
 /** Everything in one file: the words as diary.json, and every photo. Read back by restore(), also into a new copy of the app. */
 async function makeBackup(say) {
@@ -705,7 +723,7 @@ async function restore(f) {
     const pics = files.filter(x => /^(photos|previews)\/.+\.jpg$/.test(x.name)); let i = 0;
     for (const x of pics) { toast('Loading photos, ' + Math.round(++i / pics.length * 100) + '%', 1); const id = x.name.split('/').pop().slice(0, -4); try { const u = await x.get(); if (x.name[1] === 'h') { await pSet('f:' + id, u.buffer); k++; } else { let s = ''; for (let o = 0; o < u.length; o += 8192) s += String.fromCharCode(...u.subarray(o, o + 8192)); await pSet('t:' + id, 'data:image/jpeg;base64,' + btoa(s)); } } catch (e) { bad++; } }
     if (dlg.open) dlg.close(); if (V.s === 'home') { draw(); } else go({ s: 'home' }, 'swap'); calendar(1);
-    toast(n + (n === 1 ? ' day' : ' days') + (k ? ' and ' + k + (k === 1 ? ' photo' : ' photos') : '') + ' loaded.' + (bad ? ' ' + bad + ' pictures couldn’t be read.' : ''), 0, 6000);
+    toast(n + (n === 1 ? ' day' : ' days') + (k ? ' and ' + k + (k === 1 ? ' photo' : ' photos') : '') + ' loaded.' + (bad ? ' ' + bad + ' pictures couldn’t be read.' : ''), 0, 6000); if (k) { store.del('slim'); setTimeout(slim, 12000); }
   } catch (e) { toast(e && e.message && !(e instanceof SyntaxError) && !(e instanceof TypeError) ? e.message : 'That isn’t a QuickDiary backup file.', 0, 5000); }
 }
 let armed = 0;
@@ -753,7 +771,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
   const l = e.target.closest('.dash'); if (l) { const x = l.closest('.gap').querySelector('textarea'), at = x.value.split('\n').slice(0, +l.dataset.l).join('\n').length + (+l.dataset.l ? 1 : 0); x.focus(); x.setSelectionRange(at, at); } });
 
 // ---------- start: straight to tonight's page while a trip is on ----------
-measure(); ATOPEN = inUse(); setTimeout(sweep, 4000); setTimeout(halfway, 900);
+measure(); ATOPEN = inUse(); setTimeout(sweep, 4000); setTimeout(halfway, 900); setTimeout(slim, 7000);
 function tonight() { const t = trips().find(active); V = { s: 'home' }; history.replaceState(V, ''); if (t) { V = { s: 'day', t: t.id, y: C.today() }; history.replaceState({ s: 'trip', t: t.id }, ''); history.pushState(V, ''); } draw(); }
 carry(); tonight();
 let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap'); } calendar(); sync(); };

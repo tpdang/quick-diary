@@ -208,6 +208,12 @@
     const d = new Date((made - 2082844800) * 1000); if (!made || d.getFullYear() < 1990 || Math.abs(Date.now() - d) < 18e4) return null; // (made just now: that's when the phone packed it, not when it was filmed)
     return Object.assign(out, { date: ymd(d), sec: d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() });
   }
+  /** A JPEG's width and height from its first bytes, without opening the picture. null: not a JPEG. */
+  function jpegSize(u) {
+    if (u[0] !== 255 || u[1] !== 216) return null;
+    for (let i = 2; i + 9 < u.length;) { if (u[i] !== 255) { i++; continue; } const m = u[i + 1]; if (m === 255) { i++; continue; } if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: u[i + 5] * 256 + u[i + 6], w: u[i + 7] * 256 + u[i + 8] }; if (m === 1 || (m >= 0xD0 && m <= 0xD9)) { i += 2; continue; } i += 2 + u[i + 2] * 256 + u[i + 3]; }
+    return null;
+  }
   const isVideo = f => /^video\//.test(f.type || '') || /\.(mov|mp4|m4v)$/i.test(f.name || '');
   const fmtLen = s => { s = Math.max(1, Math.round(s)); return Math.floor(s / 60) + ':' + p2(s % 60); };
   /** "2 photos", "1 video", "2 photos, 1 video" */
@@ -354,7 +360,7 @@
     return out;
   }
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count, highlights,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, jpegSize, isVideo, fmtLen, count, highlights,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge, pack, unpack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);
