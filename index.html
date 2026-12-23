@@ -86,7 +86,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.1.2';
+const VERSION = 'v0.1.3';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -158,12 +158,12 @@ function drawDay(t) {
   const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = span(t); if (!ys.includes(V.y)) ys.push(V.y);
   if (fillEvents(t, d)) saveDay(t, d);
   nav(back(t.name), B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
-  const last = d.items.length - 1, words = d.items.some(i => i.k === 't' && i.t.trim()), hasPh = d.items.some(i => i.k === 'ph');
+  const words = d.items.some(i => i.k === 't' && i.t.trim()), hasPh = d.items.some(i => i.k === 'ph');
   app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
     '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title, if you want one" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
     '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
     '<p class="saved" id="sv" hidden></p><div class="fill">' + (hasPh ? '' : photoBtn('btn', 'Fill in from photos')) + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
-    '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 'button') : gapHtml(i.t, k, k === 0 && !words ? (now ? 'What happened today?' : 'What happened?') : k === last && k ? 'And then?' : '', nameGap(d, k))).join('') + '</div>' +
+    '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 'button') : gapHtml(i.t, k, k === 0 && !words ? (now ? 'What happened today?' : 'What happened?') : '', nameGap(d, k))).join('') + '</div>' +
     '<div class="rest" data-a="end"></div>';
   const c = app.querySelector('[aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23;
   thumbs(); status(); weather(t, d); if (now && !C.placeLine(d)) autoHere();
