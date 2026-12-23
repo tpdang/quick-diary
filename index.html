@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QuickDiary</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="QuickDiary">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--page:#fff;--group:#f2f2f7;--card:#fff;--fill:#f1f1f5;--text:#0b0b0c;--sec:#66666c;--ter:#85858b;--sep:#dcdce1;--acc:#a84b00;--on:#fff;--glass:rgba(250,250,252,.78);--red:#c9251c}
+@media (prefers-color-scheme:dark){:root{--page:#000;--group:#000;--card:#1c1c1e;--fill:#1a1a1c;--text:#f4f4f6;--sec:#a5a5ac;--ter:#7f7f86;--sep:#333338;--acc:#ffb454;--on:#271500;--glass:rgba(34,34,37,.78);--red:#ff6961}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;background:var(--page)}
+body{margin:0;background:var(--page);color:var(--text);font:17px/1.42 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body.g,html:has(body.g){background:var(--group)}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}textarea:focus-visible,input:focus-visible{outline:0}
+svg{display:block;flex:none}
+#app{max-width:660px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 68px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+nav{position:fixed;z-index:5;top:0;left:0;right:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 14px 0}
+nav::before{content:'';position:absolute;inset:0 0 -26px;background:linear-gradient(var(--page) 45%,transparent);z-index:-1}.g nav::before{background:linear-gradient(var(--group) 45%,transparent)}
+nav>div{max-width:660px;margin:0 auto;display:flex;justify-content:space-between}
+.glass{pointer-events:auto;display:flex;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--sep);border-radius:99px}
+.glass button{min-width:44px;height:44px;display:grid;place-items:center}
+h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin:0;text-wrap:balance}
+.sub{color:var(--sec);font-size:15px;margin:4px 0 0}
+.link{color:var(--acc)}
+/* a day */
+.strip{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 18px;padding:0 20px}
+.strip::-webkit-scrollbar,.strip[hidden]{display:none}
+.strip button{flex:none;width:46px;height:58px;border-radius:14px;text-align:center;font-size:12px;color:var(--sec);line-height:1.25}
+.strip b{display:block;font-size:19px;font-weight:600;color:var(--text)}
+.strip .has b::after{content:'';display:block;width:5px;height:5px;border-radius:50%;background:var(--acc);margin:2px auto 0}
+.strip [aria-current]{background:var(--acc);color:var(--on)}.strip [aria-current] b{color:var(--on)}.strip [aria-current].has b::after{background:var(--on)}
+.title{width:100%;border:0;background:none;padding:0;margin:6px 0 0;font-size:21px;font-weight:650;letter-spacing:-.01em;border-radius:0;-webkit-appearance:none}
+::placeholder{color:var(--ter);opacity:1}
+.meta{display:block;width:100%;color:var(--sec);font-size:15px;margin-top:6px;min-height:24px}
+.fill{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.fill:empty{display:none}.meta i{font-style:normal;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--fill);font-size:16px;font-weight:550;cursor:pointer}
+.btn.main{background:var(--acc);color:var(--on)}
+.btn input,.row input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.page{margin-top:16px}
+.gap{position:relative;margin:2px 0}
+.gap textarea,.mir{display:block;font:17px/1.46 -apple-system,system-ui,"Segoe UI",sans-serif;letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;border:0;margin:0;padding:8px 0 8px 24px}
+.gap textarea{position:absolute;top:0;left:calc(var(--ip,0px)/-2);width:calc(100% + var(--ip,0px));height:100%;resize:none;background:none;overflow:hidden;outline:0;border-radius:0;-webkit-appearance:none}
+.mir{color:transparent;pointer-events:none;-webkit-user-select:none;user-select:none}
+.mir p{margin:0;position:relative}.mir p::before{content:'–';position:absolute;left:-22px;color:var(--sec)}
+.gap.none .mir p::before{color:var(--ter);opacity:.6}
+.gap.hit::before{content:'';position:absolute;inset:0 -8px;border-radius:10px;background:var(--acc);opacity:0;animation:hit 1.8s ease-out}
+@keyframes hit{0%,40%{opacity:.18}100%{opacity:0}}
+.fix{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;background:var(--fill);border-radius:14px;padding:9px 14px}
+.fix span{flex:1;min-width:0}.fix b{font-weight:600;display:block;overflow-wrap:break-word}.fix small{color:var(--sec);font-size:14px;display:block}
+.th{display:flex;gap:3px}.th img{width:44px;height:44px;object-fit:cover;border-radius:8px;background:var(--sep)}
+.rest{min-height:34vh;cursor:text}
+.saved{color:var(--ter);font-size:13.5px;margin:0}
+/* lists */
+.list{background:var(--card);border-radius:20px;margin:18px 0 0;overflow:hidden}
+.row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:11px 16px;font-size:17px;cursor:pointer}
+.row+.row::before{content:'';position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep)}
+.row span{flex:1;min-width:0}.row b{font-weight:600;display:block}.row small{display:block;color:var(--sec);font-size:15px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.red{color:var(--red)}.row .num{width:34px;text-align:center;font-size:12px;color:var(--sec);line-height:1.2;flex:none}.row .num b{font-size:20px;color:var(--text)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.g .btn:not(.main){background:var(--card)}
+.field{display:block;margin-top:14px;font-size:15px;color:var(--sec)}
+.field input,.field textarea{display:block;width:100%;min-height:48px;margin-top:5px;padding:11px 14px;border:1px solid var(--sep);border-radius:12px;background:var(--page);color:var(--text);font-size:17px;-webkit-appearance:none}
+.field textarea{height:210px;resize:none}
+.find{width:100%;height:46px;border:0;border-radius:14px;background:var(--card);padding:0 16px;-webkit-appearance:none;margin-top:14px}
+mark{background:none;color:var(--acc);font-weight:650}
+.note{color:var(--sec);font-size:15px;margin:14px 0 0;text-wrap:pretty}
+/* the whole trip */
+.read h2{font-size:23px;letter-spacing:-.015em;line-height:1.2;margin:38px 0 0}.read ul{list-style:none;margin:10px 0;padding:0}.read li{position:relative;padding-left:22px;margin:3px 0;overflow-wrap:break-word}.read li::before{content:'–';position:absolute;left:2px;color:var(--sec)}
+.read .fix{margin:8px 0}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:660px;max-height:88dvh;background:var(--group);color:var(--text);border-radius:26px 26px 0 0;overflow:auto}
+@media (prefers-color-scheme:dark){dialog{background:#101012}}
+dialog[open]{animation:up .26s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog::backdrop{background:rgba(0,0,0,.42)}
+dialog>div{padding:22px 18px calc(env(safe-area-inset-bottom) + 20px)}
+dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
+.pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.pics img{width:calc(25% - 5px);aspect-ratio:1;object-fit:cover;border-radius:10px}
+#toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0 auto;max-width:420px;background:var(--text);color:var(--page);border-radius:16px;padding:12px 16px;font-size:15px;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+@media print{nav,.acts,#toast{display:none}#app{padding:0;max-width:none}}
+</style></head><body>
+<nav><div id="nav"></div></nav><main id="app"></main><dialog id="dlg"><div id="sheet"></div></dialog><div id="toast" role="status"></div>
+<script src="core.js"></script>
+<script>
+'use strict';
+const VERSION = 'v0.1.0';
+const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
+const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const svg = (d, s) => '<svg width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const I = { back: svg('<path d="M15 4.5 7.5 12l7.5 7.5"/>'), find: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'),
+  photo: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><path d="M15.5 9.5h.01" stroke-width="2.6"/>', 20), pin: svg('<path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21Z"/><circle cx="12" cy="9.7" r="2.2"/>', 20),
+  cal: svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>', 20), go: '<span style="flex:none;color:var(--ter)">' + svg('<path d="m9 5 7 7-7 7"/>', 16) + '</span>' };
+
+// ---------- what's kept on the phone (words in localStorage: saved the instant you type; small photo previews in IndexedDB) ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('qd-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('qd-' + k, JSON.stringify(v)); return true; } catch (e) { toast('This phone is out of room for the diary. Save a backup file.'); return false; } },
+  del(k) { localStorage.removeItem('qd-' + k); }
+};
+let TRIPS = store.get('trips', []), CAL = store.get('cal', { at: 0, days: {} }), KEY = store.get('key', null), ERR = '';
+{ const m = location.hash.match(/^#k=([\w-]+)/); // the link from QuickCal brings its key; in the Home Screen app it's then taken off the address
+  if (m) { KEY = m[1]; store.set('key', KEY); if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) history.replaceState(null, '', location.pathname); }
+  if (!KEY) try { KEY = JSON.parse(localStorage.getItem('qa-key')); } catch (e) { /* none */ } } // (on the PC the page shares QuickCal's)
+const trips = () => TRIPS.filter(t => !t.del).sort((a, b) => a.start < b.start ? 1 : -1), tripOf = id => TRIPS.find(t => t.id === id);
+const saveTrip = t => { t.up = Date.now(); if (!tripOf(t.id)) TRIPS.push(t); store.set('trips', TRIPS); };
+const getDay = (t, y) => { const d = store.get('d:' + t.id + ':' + y, null) || { y, title: '', items: [] }; d.items = C.tidy(d.items); return d; };
+const saveDay = (t, d) => { d.up = Date.now(); store.set('d:' + t.id + ':' + d.y, d); };
+const daysOf = t => { const p = 'qd-d:' + t.id + ':', o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(p)) o.push(getDay(t, k.slice(p.length))); } return o.sort((a, b) => a.y < b.y ? -1 : 1); };
+const filled = d => C.hasWords(d) || d.items.some(i => i.k !== 't');
+const active = t => t && !t.done && t.start <= C.today();
+/** The days to show: from the first one to today (while the trip is on) or to the last one with anything in it. */
+function span(t) { const w = daysOf(t).filter(filled), end = [active(t) ? C.today() : t.start, w.length ? w[w.length - 1].y : ''].sort().pop(), o = []; for (let y = t.start; y <= end && o.length < 400; y = C.addDays(y, 1)) o.push(y); return o; }
+const dayNo = (t, y) => 'Day ' + (C.daysBetween(t.start, y) + 1);
+let DB; const db = () => DB || (DB = new Promise((ok, no) => { const r = indexedDB.open('quickdiary', 1); r.onupgradeneeded = () => r.result.createObjectStore('th'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+const thGet = async id => { try { const d = await db(); return await new Promise(ok => { const r = d.transaction('th').objectStore('th').get(id); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); }); } catch (e) { return []; } };
+const thSet = async (id, v) => { try { const d = await db(); await new Promise(ok => { const x = d.transaction('th', 'readwrite'); x.objectStore('th').put(v, id); x.oncomplete = x.onerror = ok; }); } catch (e) { /* previews only */ } };
+
+// ---------- screens ----------
+let V = { s: 'home' }, DAY = null;
+const go = (v, how) => { leave(); V = v; if (how === 'swap') history.replaceState(v, ''); else history.pushState(v, ''); draw(); scrollTo(0, 0); };
+addEventListener('popstate', e => { leave(); if (dlg.open) dlg.close(); V = e.state || { s: 'home' }; draw(); });
+function leave() { if (V.s === 'day' && DAY && tripOf(V.t)) trimDay(); }
+const nav = (l, r) => { $('nav').innerHTML = (l || '<i></i>') + (r ? '<div class="glass">' + r + '</div>' : ''); };
+const B = (a, i, n) => '<button data-a="' + a + '" aria-label="' + n + '">' + i + '</button>', back = n => '<div class="glass">' + B('back', I.back, n) + '</div>';
+function draw() {
+  document.body.className = V.s === 'day' || V.s === 'read' ? '' : 'g';
+  const t = V.t && tripOf(V.t); if (V.t && (!t || t.del)) V = { s: 'home' };
+  ({ home: drawHome, trip: drawTrip, day: drawDay, read: drawRead, find: drawFind })[V.s](t);
+}
+function drawHome() {
+  const l = trips(); nav('', (l.length ? B('find', I.find, 'Search') : '') + B('settings', I.more, 'Settings'));
+  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + '</h1>' + (l.length ? '<div class="list">' + l.map(t => { const n = daysOf(t).filter(C.hasWords).length;
+    return '<button class="row" data-a="trip" data-id="' + t.id + '"><span><b>' + esc(t.name) + '</b><small>' + C.fmtDay(t.start) + ', ' + t.start.slice(0, 4) + ' · ' + n + (n === 1 ? ' day written' : ' days written') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>'
+    : '<p class="note">Write down each day of a trip at night, one line per thing. Your calendar and photos fill in the times and places around it.</p>') +
+    '<div class="acts"><button class="btn main" data-a="new">New trip</button><button class="btn" data-a="paste">Paste from Notes</button></div>';
+}
+function drawTrip(t) {
+  nav(back('All trips'), B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options'));
+  const ys = span(t), on = active(t), t0 = C.today();
+  app.innerHTML = '<h1>' + esc(t.name) + '</h1><p class="sub">' + C.fmtDay(ys[0]) + (ys.length > 1 ? ' to ' + (on ? 'today' : C.fmtDay(ys[ys.length - 1])) : '') + ' · ' + ys.length + (ys.length === 1 ? ' day' : ' days') + '</p>' +
+    '<div class="acts">' + (on ? '<button class="btn main" data-a="day" data-y="' + t0 + '">Write today</button>' : '') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' +
+    '<div class="list">' + ys.map(y => { const d = getDay(t, y), w = d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t)), f = d.items.filter(i => i.k !== 't').length;
+      return '<button class="row" data-a="day" data-y="' + y + '"><span class="num">Day<b>' + (C.daysBetween(t.start, y) + 1) + '</b></span><span><b>' + esc(d.title || C.fmtDay(y, true)) + '</b><small>' +
+        esc(w.length ? w.join(' · ') : f ? 'Filled in, nothing written yet' : 'Nothing yet') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>';
+}
+function metaLine(d) { return [esc(C.fmtDay(d.y)), esc(C.placeLine(d)), d.wx ? '<i>' + C.wxLine(d.wx) + '</i>' : ''].filter(Boolean).join(' · '); }
+function fixHtml(i, tag) {
+  return '<' + tag + ' class="fix" data-a="fix" data-id="' + esc(i.id) + '">' + (i.k === 'ph' ? '<div class="th" data-th="' + i.id + '"></div>' : '<i style="color:var(--acc)">' + I.cal + '</i>') +
+    '<span><b>' + esc(C.label(i)) + '</b><small>' + C.fmtRange(i.m, i.k === 'ph' ? i.e : null) + (i.k === 'ph' ? ' · ' + i.n + (i.n === 1 ? ' photo' : ' photos') : i.loc ? ' · ' + esc(i.loc.split(',')[0]) : '') + '</small></span></' + tag + '>';
+}
+function drawDay(t) {
+  const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = span(t); if (!ys.includes(V.y)) ys.push(V.y);
+  if (fillEvents(t, d)) saveDay(t, d);
+  nav(back(t.name), B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
+  const last = d.items.length - 1, words = d.items.some(i => i.k === 't' && i.t.trim()), hasPh = d.items.some(i => i.k === 'ph');
+  app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
+    '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title, if you want one" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
+    '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<div class="meta" style="margin:0">All day: ' + esc(d.all.join(', ')) + '</div>' : '') +
+    '<div class="fill">' + (hasPh ? '' : photoBtn('btn', 'Fill in from photos')) + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
+    '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 'button') : gapHtml(i.t, k, k === 0 && !words ? (now ? 'What happened today?' : 'What happened?') : k === last && k ? 'And then?' : '', nameGap(d, k))).join('') + '</div>' +
+    '<div class="rest" data-a="end"></div><p class="saved" id="sv"></p>';
+  const c = app.querySelector('[aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23;
+  thumbs(); status(); weather(t, d); if (now && !C.placeLine(d)) autoHere();
+  if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } delete V.hit; }
+}
+const photoBtn = (c, n) => '<label class="' + c + '">' + I.photo + (c === 'row' ? '<span>' + n + '</span>' : n) + '<input type="file" accept="image/*" multiple data-photos></label>';
+const nameGap = (d, k) => { const n = d.items[k + 1], p = d.items[k - 1]; return n ? 'What happened before ' + C.label(n) : p ? 'What happened after ' + C.label(p) : 'What happened'; };
+const mirror = v => v.split('\n').map(l => '<p>' + (esc(l) || '\u200b') + '</p>').join('');
+const gapHtml = (v, k, ph, n) => '<div class="gap' + (v.trim() ? '' : ' none') + '"><div class="mir" aria-hidden="true">' + mirror(v) + '</div><textarea data-k="' + k + '" rows="1" autocapitalize="sentences" placeholder="' + ph + '" aria-label="' + esc(n) + '">' + esc(v) + '</textarea></div>';
+async function thumbs() { for (const e of document.querySelectorAll('[data-th]')) { const l = await thGet(e.dataset.th); if (l.length) e.innerHTML = l.slice(0, 3).map(s => '<img alt="" src="' + s + '">').join(''); else { e.style.color = 'var(--acc)'; e.innerHTML = I.photo; } } }
+function drawRead(t) {
+  nav(back(t.name), B('share', svg('<path d="M12 15V3.5M8 7l4-4 4 4M6 11H5v9.5h14V11h-1"/>'), 'Share'));
+  app.innerHTML = '<div class="read"><h1>' + esc(t.name) + '</h1>' + (daysOf(t).filter(filled).map(d => '<h2>' + dayNo(t, d.y) + (d.title ? ': ' + esc(d.title) : '') + '</h2><p class="sub">' + metaLine(d) + '</p>' +
+    d.items.map(i => i.k !== 't' ? fixHtml(i, 'div') : i.t.trim() ? '<ul>' + C.lines(i.t).map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' : '').join('')).join('') || '<p class="note">Nothing written yet.</p>') + '</div>';
+  thumbs();
+}
+function drawFind(t) {
+  nav(back('Back')); const l = t ? [t] : trips();
+  app.innerHTML = '<h1>Search</h1><input class="find" id="q" type="search" placeholder="' + (t ? 'Anything from ' + esc(t.name) : 'Anything from any trip') + '" aria-label="Search" autocomplete="off" value="' + esc(V.q || '') + '"><div id="res"></div>';
+  const run = () => { V.q = $('q').value; history.replaceState(V, ''); const r = C.search(l, daysOf, V.q), ws = C.fold(V.q).split(/\s+/).filter(Boolean);
+    $('res').innerHTML = !V.q.trim() ? '' : !r.length ? '<p class="note">Nothing with “' + esc(V.q.trim()) + '”.</p>' : '<div class="list">' + r.slice(0, 200).map(x => '<button class="row" data-a="hit" data-t="' + x.trip.id + '" data-y="' + x.y + '" data-h="' + esc(x.line === 'words' ? x.text : x.line) + '"><span>' + lit(x.text, ws) + '<small>' + (t ? '' : esc(x.trip.name) + ' · ') + dayNo(x.trip, x.y) + ' · ' + C.fmtDay(x.y) + '</small></span></button>').join('') + '</div>'; };
+  $('q').oninput = run; run(); if (!V.q) $('q').focus();
+}
+/** The found words in colour (accents and case don't matter). */
+function lit(s, ws) { return s.split(/(\s+)/).map(w => { const f = C.fold(w), k = ws.find(x => f.includes(x)); return k ? '<mark>' + esc(w) + '</mark>' : esc(w); }).join(''); }
+
+// ---------- writing ----------
+const typing = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('.gap textarea,#ttl')); };
+app.addEventListener('input', e => {
+  const t = tripOf(V.t), x = e.target; if (V.s !== 'day' || !t) return;
+  if (x.id === 'ttl') DAY.title = x.value.trim();
+  else if (x.dataset.k) { DAY.items[+x.dataset.k].t = x.value; const g = x.parentNode; g.firstChild.innerHTML = mirror(x.value); g.classList.toggle('none', !x.value.trim()); }
+  else return;
+  saveDay(t, DAY); status();
+});
+app.addEventListener('paste', e => { // dashes from Notes come off: the page draws its own
+  if (!e.target.dataset || !e.target.dataset.k) return;
+  const s = (e.clipboardData || {}).getData ? e.clipboardData.getData('text/plain') : ''; if (!s) return;
+  e.preventDefault(); const v = s.replace(/\r/g, '').split('\n').map(C.clean).filter((l, i, a) => l || a.length === 1).join('\n');
+  if (!document.execCommand('insertText', false, v)) { const x = e.target; x.setRangeText(v, x.selectionStart, x.selectionEnd, 'end'); x.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+app.addEventListener('focusout', () => setTimeout(() => { if (V.s === 'day' && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY); keep(draw); } } }, 350));
+const keep = f => { const y = scrollY; f(); scrollTo(0, y); };
+let WAIT = false;
+function trimDay() { const t = tripOf(V.t); let c = false; DAY.items.forEach((i, k) => { if (i.k !== 't') return; const v = C.lines(i.t).join('\n'); if (v !== i.t) { i.t = v; c = true; const x = app.querySelector('textarea[data-k="' + k + '"]'); if (x) { x.value = v; x.parentNode.firstChild.innerHTML = mirror(v); } } }); if (c) saveDay(t, DAY); }
+/** Safari pads a textarea's inside by a few pixels: measured once, so the dashes stay beside the right lines. */
+function measure() {
+  const w = document.createElement('div'); w.style.cssText = 'position:absolute;visibility:hidden;width:300px'; w.innerHTML = '<span style="font:17px/20px -apple-system,system-ui,\'Segoe UI\',sans-serif;white-space:pre">mmmmmm mmmmmm</span><textarea rows="1" style="display:block;border:0;padding:0;margin:0;height:20px;overflow:hidden;white-space:pre-wrap;font:17px/20px -apple-system,system-ui,\'Segoe UI\',sans-serif">mmmmmm mmmmmm</textarea>';
+  document.body.append(w); const n = Math.ceil(w.firstChild.getBoundingClientRect().width), x = w.lastChild; let p = 0;
+  for (; p < 12; p++) { x.style.width = n + p + 'px'; if (x.scrollHeight < 30) break; } w.remove(); document.documentElement.style.setProperty('--ip', (p < 12 ? p : 0) + 'px');
+}
+
+// ---------- filling in: calendar, photos, place, weather ----------
+async function call(url, fn, args) {
+  const r = await fetch(url, { method: 'POST', credentials: 'omit', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, k: KEY || undefined, args: args || {} }) });
+  const s = await r.text(); if (!/^\s*\{/.test(s)) throw Object.assign(new Error('Google didn’t answer properly.'), { said: 1 });
+  const o = JSON.parse(s); if (o.error) throw Object.assign(new Error(o.error === 'Not allowed.' ? 'Your QuickCal key wasn’t accepted.' : o.error), { said: 1 }); return o;
+}
+let calBusy = 0;
+/** Reads the calendar well ahead whenever there's signal, so the days fill in at sea too. */
+async function calendar(force) {
+  const t = trips().find(active) || trips()[0]; if (!KEY || !t || calBusy || navigator.onLine === false || (!force && Date.now() - CAL.at < 6e5)) return;
+  calBusy = 1;
+  try {
+    const want = V.t && tripOf(V.t) || t, back = C.daysBetween(want.start, C.today()), from = back > 100 && !want.done ? C.addDays(C.today(), -30) : want.start, n = Math.min(130, Math.max(21, C.daysBetween(from, C.today()) + 21));
+    const r = await call(QC_API, 'data', { ahead: true, from, n: back > 130 ? 45 : n }), days = {}, all = {};
+    (r.days || []).forEach(d => { days[d.ymd] = days[d.ymd] || []; all[d.ymd] = d.items.filter(i => i.k === 'event' && i.allDay).map(i => i.name);
+      d.items.forEach(i => { if (i.k !== 'event' || i.allDay) return; const a = new Date(i.st), b = new Date(i.end), p = C.place(C.ymd(a), a.getHours() * 60 + a.getMinutes()), len = Math.round((b - a) / 6e4);
+        const l = days[p.y] = days[p.y] || []; if (!l.some(x => x.id === i.id)) l.push({ id: i.id, m: p.m, e: p.m + len, name: i.name, loc: i.location || '' }); }); });
+    CAL = { at: Date.now(), days: Object.assign({}, CAL.days, days), all: Object.assign({}, CAL.all, all) }; store.set('cal', CAL); ERR = '';
+  } catch (e) { if (e.said) ERR = e.message; }
+  calBusy = 0; refresh();
+}
+function fillEvents(t, d) { if (d.y > C.today()) return false; const all = (CAL.all || {})[d.y] || d.all || [], c = JSON.stringify(all) !== JSON.stringify(d.all || []); if (c) d.all = all; return C.addEvents(d, (CAL.days || {})[d.y] || []) || c; }
+function refresh() { if (V.s !== 'day') { if (V.s !== 'find' && !dlg.open) keep(draw); return; } if (typing() || dlg.open) { WAIT = true; status(); } else keep(draw); }
+
+let TOWNS; const towns = () => TOWNS || (TOWNS = fetch('places.txt').then(r => r.text()).then(C.readPlaces).catch(() => { TOWNS = null; return []; }));
+async function thumb(f) {
+  const u = URL.createObjectURL(f); try { const i = new Image(); i.src = u; await i.decode(); const s = Math.max(180 / i.naturalWidth, 180 / i.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 180;
+    const w = i.naturalWidth * s, h = i.naturalHeight * s; c.getContext('2d').drawImage(i, (180 - w) / 2, (180 - h) / 2, w, h); return c.toDataURL('image/jpeg', .72); } catch (e) { return ''; } finally { URL.revokeObjectURL(u); }
+}
+/** Photos you pick: read here on the phone for their time and place, never sent anywhere. Each goes to its own day. */
+async function photos(files) {
+  const t = tripOf(V.t), byDay = {}; let none = 0, out = 0, noPlace = 0, n = 0; if (!files.length) return;
+  for (const f of files) {
+    toast('Reading photo ' + ++n + ' of ' + files.length, 1);
+    let x = C.exif(new Uint8Array(await f.slice(0, 262144).arrayBuffer())); if (!x && f.size > 262144) x = C.exif(new Uint8Array(await f.arrayBuffer()));
+    if (!x) { none++; continue; }
+    const p = C.place(x.date, Math.floor(x.sec / 60)), s = p.m * 60 + x.sec % 60;
+    if (p.y < t.start || p.y > (active(t) ? C.today() : C.addDays(span(t).pop(), t.done ? 0 : 30))) { out++; continue; }
+    if (x.lat == null) noPlace++; (byDay[p.y] = byDay[p.y] || []).push({ s, lat: x.lat, lon: x.lon, f });
+  }
+  let put = 0; const list = Object.keys(byDay).some(y => byDay[y].some(p => p.lat != null)) ? await towns() : [];
+  for (const y in byDay) {
+    const d = V.s === 'day' && DAY && DAY.y === y ? DAY : getDay(t, y); put += C.addPhotos(d, byDay[y], uid);
+    for (const i of d.items) if (i.k === 'ph') {
+      if (!i.pl && i.lat != null && list.length) i.pl = C.placeName(list, i.lat, i.lon);
+      const mine = byDay[y].filter(p => p.to === i.id); if (!mine.length) continue;
+      const have = await thGet(i.id), step = Math.max(1, Math.floor(mine.length / 4)); for (let k = 0; k < mine.length && have.length < 4; k += step) { toast('Making previews', 1); const s = await thumb(mine[k].f); if (s) have.push(s); } await thSet(i.id, have);
+    }
+    saveDay(t, d);
+  }
+  const nd = Object.keys(byDay).length, s = put ? put + (put === 1 ? ' photo' : ' photos') + ' filled in' + (nd > 1 ? ' over ' + nd + ' days' : '') + '.' : nd ? 'Those photos are already in.' : '';
+  toast([s, out ? out + ' from outside this trip.' : '', none ? none + ' had no date.' : '', put && noPlace === n - none - out ? 'No places in them: in the photo picker, tap Options and turn on Location.' : ''].filter(Boolean).join(' '), 0, 6000);
+  if (dlg.open) dlg.close(); if (V.s !== 'home') keep(draw);
+}
+document.addEventListener('change', e => { if (e.target.matches('[data-photos]')) { const f = [...e.target.files]; photos(f).catch(x => toast('Couldn’t read those photos: ' + x.message)); e.target.value = ''; } if (e.target.id === 'restore') restore(e.target.files[0]); });
+function here() {
+  const t = tripOf(V.t), d = DAY; if (!navigator.geolocation) return toast('This device can’t share its location.');
+  navigator.geolocation.getCurrentPosition(async p => { const la = +p.coords.latitude.toFixed(4), lo = +p.coords.longitude.toFixed(4), l = await towns(); d.here = { lat: la, lon: lo, pl: l.length ? C.placeName(l, la, lo) : '' }; saveDay(t, d); refresh(); },
+    e => toast(e.code === 1 ? 'Location is turned off for this app. You can type the place instead.' : 'Couldn’t find where you are.'), { timeout: 20000, maximumAge: 6e5 });
+}
+async function autoHere() { try { if ((await navigator.permissions.query({ name: 'geolocation' })).state === 'granted') here(); } catch (e) { /* only when tapped */ } }
+const spot = d => { const p = d.items.filter(i => i.k === 'ph' && i.lat != null).sort((a, b) => b.n - a.n)[0]; return p || (d.here && d.here.lat != null ? d.here : null); };
+const wxTried = {};
+async function weather(t, d) {
+  const s = spot(d), now = d.y === C.today(); if (!s || d.y > C.today() || navigator.onLine === false || (d.wx && (d.wx.fin || Date.now() - d.wx.at < 36e5)) || Date.now() - (wxTried[d.y] || 0) < 6e4) return; wxTried[d.y] = Date.now();
+  try { const old = C.daysBetween(d.y, C.today()) > 80, r = await (await fetch('https://' + (old ? 'archive-api.open-meteo.com/v1/archive' : 'api.open-meteo.com/v1/forecast') + '?latitude=' + s.lat.toFixed(2) + '&longitude=' + s.lon.toFixed(2) + '&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&start_date=' + d.y + '&end_date=' + d.y)).json();
+    if (r.daily.temperature_2m_max[0] == null) return; d.wx = { hi: r.daily.temperature_2m_max[0], lo: r.daily.temperature_2m_min[0], code: r.daily.weather_code[0], at: Date.now(), fin: !now }; saveDay(t, d);
+    const m = app.querySelector('.meta'); if (V.s === 'day' && DAY === d && m) m.innerHTML = metaLine(d); } catch (e) { /* next time */ }
+}
+function status() { const e = $('sv'); if (e) e.textContent = 'Saved on this ' + (/iPhone|iPod/.test(navigator.userAgent) ? 'phone' : 'device') + '.' + (ERR ? ' ' + ERR : ''); }
+
+// ---------- sheets ----------
+const sheet = h => { $('sheet').innerHTML = h; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }, row = (a, n, c, x) => '<button class="row ' + (c || '') + '" data-a="' + a + '"' + (x || '') + '><span>' + n + '</span></button>';
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+let toastT; function toast(s, stay, ms) { const e = $('toast'); e.textContent = s; e.classList.toggle('on', !!s); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => e.classList.remove('on'), ms || 3200); }
+const newSheet = () => sheet('<h3>New trip</h3><label class="field">Name<input id="tn" autocomplete="off" maxlength="80"></label><label class="field">First day<input id="ts" type="date" value="' + C.today() + '"></label><div class="acts"><button class="btn main" data-a="create">Start</button></div>');
+const pasteSheet = t => sheet('<h3>Paste from Notes</h3><p class="note">' + (t ? 'Lines under “Day 1”, “Day 2” and so on go to those days.' : 'Put the trip’s name on top, then “Day 1”, “Day 2” and so on.') + (t ? '' : '</p><label class="field">First day of the trip<input id="ps" type="date" value="' + C.today() + '"></label><p style="margin:0">') + '</p><label class="field">Your note<textarea id="pt"></textarea></label><div class="acts"><button class="btn main" data-a="import">Add it</button></div>');
+function fixSheet(i) {
+  const map = i.k === 'ph' && i.lat != null ? i.lat + ',' + i.lon : i.k === 'ev' && i.loc ? i.loc : '';
+  sheet('<h3>' + esc(C.label(i)) + '</h3><p class="sub">' + C.fmtRange(i.m, i.e) + (i.loc ? '<br>' + esc(i.loc) : '') + '</p><div class="pics" id="pics"></div><label class="field">Name<input id="fn" autocomplete="off" value="' + esc(C.label(i)) + '"></label><div class="list" style="margin-top:14px">' +
+    (map ? '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(map) + '"><span>Open in Google Maps</span></a>' : '') + row('up', 'Move up a line') + row('down', 'Move down a line') + row('rm', 'Remove from the day', 'red') + '</div>');
+  dlg.dataset.id = i.id; if (i.k === 'ph') thGet(i.id).then(l => { if ($('pics')) $('pics').innerHTML = l.map(s => '<img alt="" src="' + s + '">').join(''); });
+}
+dlg.addEventListener('close', () => { const f = $('fn'), i = f && DAY && DAY.items.find(x => x.id === dlg.dataset.id); if (i && f.value.trim() && f.value.trim() !== C.label(i)) { i.name = f.value.trim(); i.own = 1; saveDay(tripOf(V.t), DAY); WAIT = true; } $('sheet').innerHTML = ''; if (WAIT && V.s === 'day' && !typing()) { WAIT = false; keep(draw); } });
+const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Your calendar is connected through QuickCal' + (CAL.at ? ', last read ' + new Date(CAL.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'To fill in calendar events, paste your QuickGym or QuickCal link here once.') + '</p>' + (KEY ? '' : '<label class="field">Link<input id="kk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="acts"><button class="btn main" data-a="key">Connect</button></div>') +
+  '<div class="list">' + (KEY ? row('recal', 'Read the calendar again') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
+async function give(name, text, type) { const f = new File([text], name, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
+async function restore(f) { try { const b = JSON.parse(await f.text()); if (b.app !== 'QuickDiary') throw 0; let n = 0; b.trips.forEach(t => { const h = tripOf(t.id); if (!h) TRIPS.push(t); else if (C.newer(h, t) === t) Object.assign(h, t); }); store.set('trips', TRIPS); b.days.forEach(x => { const k = 'd:' + x.trip + ':' + x.d.y, h = store.get(k, null); if (C.newer(h, x.d) === x.d) { store.set(k, x.d); n++; } }); dlg.close(); draw(); toast(n + (n === 1 ? ' day' : ' days') + ' loaded.'); } catch (e) { toast('That isn’t a QuickDiary backup file.'); } }
+let armed = 0;
+const act = {
+  back() { if (V.s === 'day' || V.s === 'read') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
+  find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
+  trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
+  hit(b) { go({ s: 'day', t: b.dataset.t, y: b.dataset.y, hit: b.dataset.h }); },
+  create() { const n = $('tn').value.trim(), s = $('ts').value || C.today(); if (!n) { $('tn').focus(); return toast('Give the trip a name.'); } const t = { id: uid(), name: n, start: s }; saveTrip(t); dlg.close(); calendar(1); go(active(t) ? { s: 'day', t: t.id, y: C.today() } : { s: 'trip', t: t.id }); },
+  import() {
+    const p = C.parseNote($('pt').value); if (!p.days.length) return toast('Nothing to add yet.'); let t = tripOf(V.t);
+    if (!t) { t = { id: uid(), name: p.name || 'My trip', start: $('ps').value || C.today() }; saveTrip(t); }
+    for (const x of p.days) { const y = x.n ? C.addDays(t.start, x.n - 1) : V.y || t.start, d = getDay(t, y), l = d.items[d.items.length - 1]; if (x.title && !d.title) d.title = x.title; else if (x.title && x.title !== d.title) x.lines.unshift(x.title); const have = new Set(d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t))); l.t = [l.t, ...x.lines.filter(s => !have.has(s))].filter(s => s.trim()).join('\n'); saveDay(t, d); }
+    dlg.close(); go(p.days.length === 1 ? { s: 'day', t: t.id, y: p.days[0].n ? C.addDays(t.start, p.days[0].n - 1) : V.y || t.start } : { s: 'trip', t: t.id });
+  },
+  here, end() { const a = app.querySelectorAll('.gap textarea'), x = a[a.length - 1]; x.focus(); if (x.value && !/\n$/.test(x.value)) { x.setSelectionRange(x.value.length, x.value.length); if (!document.execCommand('insertText', false, '\n')) { x.value += '\n'; x.dispatchEvent(new Event('input', { bubbles: true })); } } },
+  fix(b) { if (V.s === 'day') fixSheet(DAY.items.find(i => i.id === b.dataset.id)); },
+  up() { DAY.items = C.move(DAY.items, dlg.dataset.id, -1); saveDay(tripOf(V.t), DAY); keep(draw); }, down() { DAY.items = C.move(DAY.items, dlg.dataset.id, 1); saveDay(tripOf(V.t), DAY); keep(draw); },
+  rm() { const id = dlg.dataset.id; (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); saveDay(tripOf(V.t), DAY); $('sheet').innerHTML = ''; dlg.close(); keep(draw); },
+  place() { sheet('<h3>Where were you?</h3><label class="field">Place<input id="pl" autocomplete="off" value="' + esc(C.placeLine(DAY)) + '"></label><div class="acts"><button class="btn main" data-a="setplace">Save</button></div>'); },
+  setplace() { DAY.place = $('pl').value.trim(); if (!DAY.place) delete DAY.here; saveDay(tripOf(V.t), DAY); dlg.close(); keep(draw); },
+  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + photoBtn('row', 'Fill in from photos').replace(I.photo, '') + row('place', 'Change the place') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + '</div>'); },
+  tripmenu() { const t = tripOf(V.t); armed = 0; sheet('<h3>' + esc(t.name) + '</h3><label class="field">Name<input id="rn" autocomplete="off" value="' + esc(t.name) + '"></label><label class="field">First day<input id="rs" type="date" value="' + t.start + '"></label><div class="acts"><button class="btn main" data-a="edit">Save</button></div><div class="list">' + photoBtn('row', 'Fill in every day from photos').replace(I.photo, '') + row('paste', 'Paste from Notes') + row('done', t.done ? 'The trip isn’t over' : 'The trip is over') + row('kill', 'Delete the trip', 'red') + '</div>'); },
+  edit() { const t = tripOf(V.t); t.name = $('rn').value.trim() || t.name; t.start = $('rs').value || t.start; saveTrip(t); dlg.close(); draw(); },
+  done() { const t = tripOf(V.t); t.done = !t.done; saveTrip(t); dlg.close(); draw(); },
+  kill(b) { if (!armed) { armed = 1; b.firstChild.textContent = 'Tap again to delete it and all its days'; return; } const t = tripOf(V.t); t.del = 1; saveTrip(t); daysOf(t).forEach(d => store.del('d:' + t.id + ':' + d.y)); dlg.close(); go({ s: 'home' }, 'swap'); },
+  async share() { const t = tripOf(V.t), s = C.tripText(t, daysOf(t)); try { if (navigator.share) return await navigator.share({ title: t.name, text: s }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(s); toast('The whole trip is copied.'); } catch (e) { give(t.name + '.txt', s, 'text/plain'); } },
+  key() { const m = $('kk').value.match(/(?:[#?&]k=)([\w-]+)/) || $('kk').value.trim().match(/^([\w-]{8,})$/); if (!m) return toast('That link has no key in it.'); KEY = m[1]; store.set('key', KEY); dlg.close(); calendar(1).then(() => toast(ERR || 'Calendar connected.')); },
+  recal() { dlg.close(); calendar(1).then(() => toast(ERR || (navigator.onLine ? 'Calendar read.' : 'No signal right now.'))); },
+  backup() { give('QuickDiary ' + C.ymd(new Date()) + '.json', JSON.stringify({ app: 'QuickDiary', v: 1, trips: TRIPS.filter(t => !t.del), days: trips().flatMap(t => daysOf(t).map(d => ({ trip: t.id, d }))) }), 'application/json'); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && act[b.dataset.a]) act[b.dataset.a](b); });
+
+// ---------- start: straight to tonight's page while a trip is on ----------
+measure();
+{ const t = trips().find(active); history.replaceState({ s: 'home' }, ''); if (t) { V = { s: 'day', t: t.id, y: C.today() }; history.replaceState({ s: 'trip', t: t.id }, ''); history.pushState(V, ''); } draw(); }
+let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap'); } calendar(); };
+addEventListener('visibilitychange', wake); addEventListener('online', () => { calendar(); if (V.s === 'day' && DAY) weather(tripOf(V.t), DAY); }); wake();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+</script></body></html>

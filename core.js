@@ -1,0 +1,225 @@
+/* QuickDiary's logic, with no screen in it, so Node can test it (test/core.test.js).
+ *
+ * A day is a list that always alternates: words, a fixed point, words, a fixed point, words.
+ *   {k:'t', t:'line\nline'}                              your words, one line per dash
+ *   {k:'ev', id, m, e, name, loc}                        a calendar event (m, e: minutes after the day's midnight)
+ *   {k:'ph', id, m, e, n, ts, lat, lon, pl, name}        photos taken together (ts: their times in seconds)
+ */
+(function (root) {
+  'use strict';
+  const ROLL = 4 * 60; // a day ends at 4 AM: writing at 12:30 AM is still about the day before
+  const p2 = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  const at = y => { const [a, b, c] = y.split('-').map(Number); return new Date(a, b - 1, c, 12); };
+  const addDays = (y, n) => { const d = at(y); d.setDate(d.getDate() + n); return ymd(d); };
+  const daysBetween = (a, b) => Math.round((at(b) - at(a)) / 864e5);
+  /** A clock time -> which diary day it belongs to, and the minutes after that day's midnight (1:10 AM is 25:10). */
+  function place(y, min) { return min < ROLL ? { y: addDays(y, -1), m: min + 1440 } : { y, m: min }; }
+  const today = d => { d = d || new Date(); return place(ymd(d), d.getHours() * 60 + d.getMinutes()).y; };
+  const fmtTime = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; const h = Math.floor(m / 60); return (h % 12 || 12) + ':' + p2(m % 60) + (h < 12 ? ' AM' : ' PM'); };
+  function fmtRange(a, b) {
+    if (b == null || b - a < 2) return fmtTime(a);
+    const x = fmtTime(a), y = fmtTime(b);
+    return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + ' to ' + y;
+  }
+  const fmtDay = (y, long) => at(y).toLocaleDateString('en-US', long ? { weekday: 'long', month: 'long', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
+
+  // ---------- the day's list ----------
+  const lines = t => String(t || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const hasWords = d => !!(d && (d.title || (d.items || []).some(i => i.k === 't' && i.t.trim())));
+  /** Two fixed points always have words (maybe none yet) between them, and there are words at both ends. */
+  function tidy(items) {
+    const out = [{ k: 't', t: '' }];
+    for (const i of items || []) {
+      const last = out[out.length - 1];
+      if (i.k === 't') { if (last.k === 't') last.t = [last.t, i.t].filter(s => s.trim()).join('\n'); else out.push({ k: 't', t: i.t }); }
+      else { if (last.k !== 't') out.push({ k: 't', t: '' }); out.push(i); }
+    }
+    if (out[out.length - 1].k !== 't') out.push({ k: 't', t: '' });
+    return out;
+  }
+  /** A new fixed point goes in time order among the others, after any words already written there. */
+  function insert(items, a) {
+    items = tidy(items);
+    let i = items.findIndex(x => x.k !== 't' && x.m > a.m);
+    if (i < 0) i = items.length;
+    return tidy([...items.slice(0, i), a, ...items.slice(i)]);
+  }
+  const remove = (items, id) => tidy((items || []).filter(x => x.id !== id));
+  /** Moves a fixed point past one of your lines (or past the next fixed point, when there are no words between). */
+  function move(items, id, dir) {
+    const flat = [];
+    for (const x of items) if (x.k === 't') lines(x.t).forEach(t => flat.push({ k: 't', t })); else flat.push(x);
+    const i = flat.findIndex(x => x.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= flat.length) return tidy(items);
+    [flat[i], flat[j]] = [flat[j], flat[i]];
+    return tidy(flat);
+  }
+  /** Calendar events for the day: new ones go in, changed ones follow the calendar, ones you removed stay out. */
+  function addEvents(day, evs) {
+    let changed = false;
+    const hide = day.hide || [];
+    for (const e of evs) {
+      if (hide.includes(e.id)) continue;
+      const had = day.items.find(x => x.id === e.id);
+      if (!had) { day.items = insert(day.items, { k: 'ev', id: e.id, m: e.m, e: e.e, name: e.name, loc: e.loc || '' }); changed = true; }
+      else if (had.m !== e.m || had.e !== e.e || (!had.own && had.name !== e.name)) { had.m = e.m; had.e = e.e; if (!had.own) had.name = e.name; changed = true; }
+    }
+    return changed;
+  }
+
+  // ---------- photos ----------
+  const GAP = 40; // minutes without a photo that start a new group
+  function km(a, b, c, d) {
+    const r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2);
+    return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y));
+  }
+  /** Photos (y, s: seconds after midnight, lat, lon) of one day -> groups taken together. */
+  function groups(photos) {
+    const out = [];
+    for (const p of photos.slice().sort((a, b) => a.s - b.s)) {
+      const g = out[out.length - 1], q = g && g[g.length - 1], gap = q ? (p.s - q.s) / 60 : 0;
+      const far = q && p.lat != null && q.lat != null && gap > 15 && km(p.lat, p.lon, q.lat, q.lon) > 1.5;
+      if (!g || gap > GAP || far) out.push([p]); else g.push(p);
+    }
+    return out;
+  }
+  /** Adds photos to a day. Ones already there are skipped; ones close in time to a group join it. Returns how many went in. */
+  function addPhotos(day, photos, uid) {
+    const seen = new Set(day.items.filter(x => x.k === 'ph').flatMap(x => x.ts));
+    const fresh = photos.filter(p => !seen.has(p.s) && seen.add(p.s));
+    for (const g of groups(fresh)) {
+      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null);
+      const near = day.items.find(x => x.k === 'ph' && m <= x.e + GAP && e >= x.m - GAP &&
+        !(spot && x.lat != null && km(spot.lat, spot.lon, x.lat, x.lon) > 1.5));
+      if (near) {
+        near.ts = near.ts.concat(g.map(p => p.s)).sort((a, b) => a - b); near.n = near.ts.length;
+        near.m = Math.min(near.m, m); near.e = Math.max(near.e, e);
+        if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; }
+        g.forEach(p => { p.to = near.id; });
+      } else {
+        const id = 'ph' + uid();
+        day.items = insert(day.items, { k: 'ph', id, m, e, n: g.length, ts: g.map(p => p.s), lat: spot ? spot.lat : null, lon: spot ? spot.lon : null, pl: '', name: '' });
+        g.forEach(p => { p.to = id; });
+      }
+    }
+    return fresh.length;
+  }
+  /** When and where a photo was taken, from its own bytes (JPEG or HEIC: both hold an "Exif" block). null: it doesn't say. */
+  function exif(u8) {
+    const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), N = u8.length;
+    for (let i = 0; i + 14 < N; i++) {
+      if (u8[i] !== 69 || u8[i + 1] !== 120 || u8[i + 2] !== 105 || u8[i + 3] !== 102 || u8[i + 4] || u8[i + 5]) continue; // Exif\0\0
+      const T = i + 6, le = u8[T] === 73 && u8[T + 1] === 73;
+      if (!le && !(u8[T] === 77 && u8[T + 1] === 77)) continue;
+      try {
+        const u16 = o => v.getUint16(T + o, le), u32 = o => v.getUint32(T + o, le);
+        if (u16(2) !== 42) continue;
+        const dir = o => { const m = {}; for (let k = 0, n = u16(o); k < n; k++) { const e = o + 2 + k * 12; m[u16(e)] = { n: u32(e + 4), at: e + 8 }; } return m; };
+        const str = t => { const o = t.n > 4 ? u32(t.at) : t.at; let s = ''; for (let k = 0; k < t.n; k++) { const c = u8[T + o + k]; if (!c) break; s += String.fromCharCode(c); } return s; };
+        const deg = t => { const o = u32(t.at), r = k => u32(o + k * 8) / (u32(o + k * 8 + 4) || 1); return r(0) + r(1) / 60 + r(2) / 3600; };
+        const a = dir(u32(4)), x = a[0x8769] ? dir(u32(a[0x8769].at)) : {}, g = a[0x8825] ? dir(u32(a[0x8825].at)) : {};
+        const when = (x[0x9003] && str(x[0x9003])) || (x[0x9004] && str(x[0x9004])) || (a[0x132] && str(a[0x132])) || '';
+        const m = when.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+        if (!m || m[1] === '0000') return null;
+        const out = { date: m[1] + '-' + m[2] + '-' + m[3], sec: +m[4] * 3600 + +m[5] * 60 + +m[6], lat: null, lon: null };
+        if (g[2] && g[4]) {
+          const la = deg(g[2]) * (g[1] && str(g[1]) === 'S' ? -1 : 1), lo = deg(g[4]) * (g[3] && str(g[3]) === 'W' ? -1 : 1);
+          if (isFinite(la) && isFinite(lo) && (la || lo)) { out.lat = +la.toFixed(5); out.lon = +lo.toFixed(5); }
+        }
+        return out;
+      } catch (e) { /* cut short: keep looking */ }
+    }
+    return null;
+  }
+
+  // ---------- places, offline (app/places.txt: towns of 5,000 people and up, from GeoNames, sorted by latitude) ----------
+  function readPlaces(text) {
+    return text.split('\n').map(l => { const f = l.split('\t'); return { name: f[0], cc: f[1], st: f[2], lat: +f[3], lon: +f[4] }; });
+  }
+  function nearest(list, lat, lon) {
+    let lo = 0, hi = list.length, best = null, bd = 1e9;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (list[mid].lat < lat) lo = mid + 1; else hi = mid; }
+    for (const step of [1, -1]) for (let i = step > 0 ? lo : lo - 1; i >= 0 && i < list.length; i += step) {
+      if (Math.abs(list[i].lat - lat) * 111 > bd) break;
+      const d = km(lat, lon, list[i].lat, list[i].lon);
+      if (d < bd) { bd = d; best = list[i]; }
+    }
+    return best && { p: best, km: bd };
+  }
+  let region; try { region = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { region = null; }
+  function placeName(list, lat, lon) {
+    const r = nearest(list, lat, lon); if (!r) return '';
+    const n = r.p.name + ', ' + (r.p.st || (region ? region.of(r.p.cc) : r.p.cc));
+    return r.km <= 12 ? n : r.km <= 40 ? 'Near ' + n : Math.round(r.km * 0.6214) + ' miles from ' + n;
+  }
+
+  // ---------- your notes, in and out ----------
+  const BUL = /^\s*(?:[-–—•*◦‣·]|\[[ xX]?\])\s+/;
+  const clean = s => s.replace(BUL, '').trim();
+  /** A pasted note ("Trip name", "Day 1", a heading, dashes) -> {name, days: [{n, title, lines}]}. */
+  function parseNote(text) {
+    const out = { name: '', days: [] }; let d = null;
+    const rows = String(text || '').replace(/\r/g, '').replace(/[\u2028\u2029]/g, '\n').split('\n').map(s => s.replace(/\u00a0/g, ' ')).filter(s => s.trim());
+    const anyDay = rows.some(r => /^\s*day\s+\d+\b/i.test(r));
+    for (const r of rows) {
+      const m = r.match(/^\s*day\s+(\d{1,3})\b\s*[:.,–—-]?\s*(.*)$/i);
+      if (m) { d = { n: +m[1], title: m[2].trim(), lines: [] }; out.days.push(d); continue; }
+      if (!d) {
+        if (anyDay) { if (!out.name) out.name = clean(r); continue; }
+        d = { n: null, title: '', lines: [] }; out.days.push(d);
+      }
+      if (!BUL.test(r) && anyDay && !d.title && !d.lines.length) d.title = r.trim();
+      else d.lines.push(clean(r));
+    }
+    return out;
+  }
+  const label = i => i.k === 'ev' ? i.name : i.name || i.pl || (i.n === 1 ? 'Photo' : 'Photos');
+  function placesOf(day) {
+    const s = []; for (const i of (day && day.items) || []) if (i.k === 'ph' && (i.name || i.pl)) { const n = i.name || i.pl; if (!s.includes(n)) s.push(n); }
+    return s;
+  }
+  function placeLine(day) {
+    if (!day) return ''; if (day.place) return day.place;
+    const s = placesOf(day); if (!s.length) return (day.here && day.here.pl) || '';
+    if (s.length === 1) return s[0];
+    const a = s[0], b = s[s.length - 1].replace(/^Near /, 'near '), st = x => x.split(', ').pop();
+    return (a.includes(', ') && st(a) === st(b) ? a.slice(0, a.lastIndexOf(', ')) : a) + ' to ' + b; // Orlando to Cape Canaveral, FL
+  }
+  const WX = [[0, 'clear'], [2, 'partly cloudy'], [3, 'cloudy'], [48, 'foggy'], [57, 'drizzle'], [67, 'rain'], [77, 'snow'], [82, 'showers'], [86, 'snow showers'], [99, 'thunderstorms']];
+  const wxLine = w => w ? Math.round(w.hi) + '° ' + WX.find(x => w.code <= x[0])[1] : '';
+  /** The whole trip as plain text, laid out like your notes. */
+  function tripText(trip, days) {
+    const out = [trip.name];
+    for (const d of days) {
+      if (!hasWords(d) && !(d.items || []).some(i => i.k !== 't')) continue;
+      out.push('', 'Day ' + (daysBetween(trip.start, d.y) + 1) + (d.title ? ': ' + d.title : ''), [fmtDay(d.y, true), placeLine(d), wxLine(d.wx)].filter(Boolean).join(' · '));
+      for (const i of d.items) {
+        if (i.k === 't') lines(i.t).forEach(l => out.push('- ' + l));
+        else out.push(fmtRange(i.m, i.k === 'ph' ? i.e : null) + '  ' + label(i));
+      }
+    }
+    return out.join('\n');
+  }
+
+  // ---------- finding things ----------
+  const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’'‘]/g, '');
+  /** Every line, title, event and place that has all the words. */
+  function search(trips, daysOf, q) {
+    const words = fold(q).split(/\s+/).filter(Boolean), out = []; if (!words.length) return out;
+    const hit = s => { const f = fold(s); return words.every(w => f.includes(w)); };
+    for (const t of trips) for (const d of daysOf(t)) {
+      const add = (text, line) => { if (hit(text)) out.push({ trip: t, y: d.y, text, line }); };
+      if (d.title) add(d.title, 'title');
+      if (d.place) add(d.place, 'place');
+      for (const i of d.items) if (i.k === 't') lines(i.t).forEach(l => add(l, 'words')); else add(label(i) + (i.loc ? ', ' + i.loc : ''), i.id);
+    }
+    return out.sort((a, b) => a.y < b.y ? 1 : a.y > b.y ? -1 : 0);
+  }
+  /** Changed on two devices: the one written last wins, day by day. */
+  const newer = (a, b) => !a ? b : !b ? a : (b.up || 0) > (a.up || 0) ? b : a;
+
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, move, addEvents, km, groups, addPhotos, exif,
+    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, newer };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
+})(typeof self !== 'undefined' ? self : this);
