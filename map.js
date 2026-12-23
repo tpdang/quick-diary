@@ -92,7 +92,7 @@ function lit() {
 function tap(c) {
   const l = S.leaves(c), its = l.map(k => pn[k]), z = c.kids ? S.splits(lev, c) : 99; if (!pn[c.top].p) return choose(pn[c.top].i);
   if (c.kids && z <= 17 && map.getZoom() < 17) { const same = its.every(x => x.i === its[0].i); if (same) choose(its[0].i, 'pin'); return fly(its.map(x => x.at), { max: Math.max(z + .4, map.getZoom() + 1), min: map.getZoom() + .8, pitch: map.getPitch() }); }
-  choose(pn[c.top].i, 'pin'); const days = new Map(daysOf(T).map(d => [d.y, d])); openView(pn[c.top].p.i, its.filter(x => x.p).map(x => { const s = sl[x.i], d = days.get(s.y); return { p: x.p, i: d.items.find(i => i.id === s.id) }; }));
+  choose(pn[c.top].i, 'pin'); const days = new Map(daysOf(T).map(d => [d.y, d])); openView(pn[c.top].p.i, its.filter(x => x.p).map(x => { const s = sl[x.i], d = days.get(s.y); return { p: x.p, i: d.items.find(i => i.id === s.id) }; }), 'pin');
 }
 
 // ---------- the camera ----------
@@ -302,4 +302,6 @@ export function show(t) {
 export function hide() { if (!on) return; if (play) end(); unpick(); shut(); on = false; box.hidden = true; clearPins(); if (map) map.stop(); }
 /** The back button: true when it only left something on the map. */
 export function back() { if (play) { end(); return true; } if (pick) { history.back(); return true; } return false; }
+/** The pin a photo is in now, alone or in a group. */
+export const pinOf = pid => { const k = pn.findIndex(x => x.p && x.p.i === pid); if (k < 0) return null; for (const p of PINS.values()) if (holds(p.c, k)) return p.e.querySelector('.pf') || p.e; return null; };
 export const state = () => ({ sl, way, pn, cur, map, play, pick, pins: PINS, lev, make });
