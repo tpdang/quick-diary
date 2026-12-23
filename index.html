@@ -17,9 +17,9 @@ button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}textarea:focus-visible,input:focus-visible{outline:0}
 svg{display:block;flex:none}
-#app,.was>main{max-width:660px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 68px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+#app{touch-action:pan-y pinch-zoom}#app,.was>main{max-width:660px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 68px) 20px calc(env(safe-area-inset-bottom) + 40px)}
 /* from page to page (turn): .was is the old one, on its way out */
-.was{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:var(--page)}.was.g{background:var(--group)}.was.top{z-index:4;box-shadow:0 0 34px rgba(0,0,0,.2)}.was.side{background:none}.was.side .strip{visibility:hidden}
+.was{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:var(--page)}.was.g{background:var(--group)}.was.top{z-index:4;box-shadow:0 0 34px rgba(0,0,0,.2)}.was.side{background:none}.was.side:not(.deep) .strip{visibility:hidden}
 #app.over{position:relative;z-index:3;min-height:100vh;background:var(--page);box-shadow:0 0 34px rgba(0,0,0,.2)}.g #app.over{background:var(--group)}#map.under{z-index:2}
 /* a touch shows at once; a picture that comes in late fades in */
 .btn,.dc,.mtile,.row,.glass button,.strip button{transition:scale .16s,opacity .16s,background-color .16s}.btn:active,.strip button:active{scale:.96}.dc:active,.mtile:active{scale:.985}.glass button:active{opacity:.4}.row:active{background:color-mix(in srgb,var(--text) 9%,transparent)}
@@ -136,7 +136,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script><script src="story.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.8.3';
+const VERSION = 'v0.8.4';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -210,8 +210,8 @@ const seat = id => { const e = V.s === 'trip' ? app.querySelector('.mtile') : id
  * f draws the new page. It's there and works at once; only what was there before is still on its way out.
  */
 function turn(how, v, f) {
-  if (TURN) TURN(); if (!how || CALM.matches || document.hidden) return f(); if (innerWidth > 760 && /push|pop|side/.test(how)) how = 'fade';
-  const W = innerWidth, map = $('map'), was = V, onMap = was.s === 'map', from = how === 'grow' ? seat(v.card) : null, extra = [], all = [], look = e => e.innerHTML.replace(/ aria-label="[^"]*"/g, ''), bar = [...$('nav').children].map(e => ({ e, r: e.getBoundingClientRect(), k: look(e) })); let old = map;
+  if (TURN) TURN(); if (!how || CALM.matches || document.hidden) return f(); if (innerWidth > 760 && !GLIDE && /push|pop|side/.test(how)) how = 'fade';
+  const W = innerWidth, y0 = scrollY, g = GLIDE, map = $('map'), was = V, onMap = was.s === 'map', from = how === 'grow' ? seat(v.card) : null, extra = [], all = [], look = e => e.innerHTML.replace(/ aria-label="[^"]*"/g, ''), bar = [...$('nav').children].map(e => ({ e, r: e.getBoundingClientRect(), k: look(e) })); let old = map;
   if (!onMap) { // the old page's own elements, moved aside as they are
     const m = document.createElement('main'), rows = [...app.querySelectorAll('.strip,.strip2')].filter(e => e.scrollLeft).map(e => [e, e.scrollLeft]); old = document.createElement('div'); old.className = 'was' + (document.body.className === 'g' ? ' g' : ''); old.inert = true; m.style.marginTop = -scrollY + 'px'; m.append(...app.childNodes); m.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); old.append(m); document.body.append(old); extra.push(old); rows.forEach(([e, x]) => { e.scrollLeft = x; });
   }
@@ -222,7 +222,8 @@ function turn(how, v, f) {
   if (how === 'push') { app.classList.add('over'); if (onMap) map.classList.add('under'); main = run(app, [X(W), X(0)], 300); run(old, [X(0), X(-W * .28)], 300); }
   else if (how === 'pop') { old.classList.add('top'); main = run(old, [X(0), X(W)], 280); run(now, [X(-W * .28), X(0)], 280); }
   else if (how === 'side') {
-    old.classList.add('side'); const s = V.y > was.y ? W : -W, st = app.querySelector('.strip'), o = old.querySelector('.strip'), c = st && st.querySelector('[aria-current]'); [...old.firstChild.children].forEach(e => { if (e !== o) run(e, [X(0), X(-s)], 280); }); [...app.children].forEach(e => { if (e !== st) main = run(e, [X(s), X(0)], 280); });
+    old.classList.add('side'); const s = V.y > was.y ? W : -W, st = app.querySelector('.strip'), o = old.querySelector('.strip'), c = st && st.querySelector('[aria-current]'); const x0 = g ? g.dx : 0, deep = y0 > 62, ms = g ? Math.max(150, Math.min(280, (W - Math.abs(x0)) / Math.max(1.2, Math.abs(g.v)))) : 280; // (deep: scrolled down, so the days at the top come in with the rest)
+    [...old.firstChild.children].forEach(e => { if (e !== o) run(e, [X(x0), X(-s)], ms); }); [...app.children].forEach(e => { if (e !== st || deep) main = run(e, [X(s + x0), X(0)], ms); }); if (st && !deep && y0 > 1) run(st, [{ transform: 'translateY(' + -y0 + 'px)' }, { transform: 'none' }], ms);
     if (st && o) { const x = st.scrollLeft; st.scrollLeft = o.scrollLeft; st.scrollTo({ left: x, behavior: 'smooth' }); } if (c) run(c, [{ backgroundColor: 'transparent' }, {}], 200, { fill: 'none' });
   } else if (how === 'fade') { old.classList.add('top'); main = run(old, [{ opacity: 1 }, { opacity: 0 }], 180, { easing: 'ease-out' }); }
   else { // the map: its edges go from the small picture's to the screen's, or the other way round
@@ -239,6 +240,45 @@ function turn(how, v, f) {
   }
   const end = TURN = () => { if (TURN !== end) return; TURN = null; still(); clearTimeout(late); all.forEach(a => a.cancel()); extra.forEach(e => e.remove()); app.classList.remove('over'); map.classList.remove('under'); if (MAP) MAP.gone(); }, late = setTimeout(end, 900); if (main) main.onfinish = end; else end();
 }
+// ---------- swiping from day to day ----------
+/**
+ * SWIPE: a finger moving sideways over a day. The page goes along and the next day comes in beside it, already whole; letting go turns to it, or everything goes back. GLIDE: where the finger let go, and how fast.
+ * Not from the very edge (that's the iPhone's own way back), not in the days at the top or a row of photos that can still go that way, and not in the box you're typing in.
+ */
+let SWIPE = null, GLIDE = null, WARM = 0;
+/** The day next to this one, drawn beside the page (dir: 1 to the right, -1 to the left). */
+function beside(t, y, dir, deep) {
+  const d = getDay(t, y), w = document.createElement('div'), m = document.createElement('main'); fillEvents(t, d); if (!C.inOrder(d.items)) d.items = C.order(d.items); w.className = 'was side' + (deep ? ' deep' : ''); w.inert = true; m.innerHTML = dayHtml(t, d, strip(t));
+  const a = m.querySelector('#sv'), b = $('sv'); if (b) { a.hidden = b.hidden; a.textContent = b.textContent; } m.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); w.append(m); document.body.append(w); centre(m); m.style.transform = 'translateX(' + dir * innerWidth + 'px)'; thumbs(m, d); return { w, m, dir, y };
+}
+/** The first small pictures of the days on both sides are looked up ahead, so they're there when you swipe. */
+function warm(t) { clearTimeout(WARM); WARM = setTimeout(async () => { if (V.s !== 'day' || V.t !== t.id) return; const l = strip(t), k = l.indexOf(V.y); for (const y of [l[k + 1], l[k - 1]]) if (y) for (const p of getDay(t, y).items.filter(i => i.k === 'ph').slice(0, 4).flatMap(i => i.ps.slice(0, 4))) if (!PIC.has(p.i) && !FRESH.has(p.i)) { const u = await small(p); if (u && !PIC.has(p.i)) PIC.set(p.i, u); } }, 450); }
+app.addEventListener('touchstart', e => {
+  const p = e.touches[0], a = e.target, el = a.closest ? a : a.parentNode; if (V.s !== 'day' || e.touches.length > 1 || DRAG || SWIPE || p.clientX < 24 || p.clientX > innerWidth - 24 || el.closest('.strip,.grip') || (el === document.activeElement && typing()) || (visualViewport && visualViewport.scale > 1.05)) return;
+  const x = p.clientX, y = p.clientY, t0 = e.timeStamp, row = el.closest('.strip2'), W = innerWidth, X = n => 'translate3d(' + n + 'px,0,0)'; let S = null; // (3d: the graphics chip moves it, nothing is painted again)
+  const off = () => { a.removeEventListener('touchmove', move); a.removeEventListener('touchend', up); a.removeEventListener('touchcancel', stop); };
+  const place = dx => { S.kids.forEach(k => { k.style.transform = X(dx); }); Object.values(S.by).forEach(b => { b.m.style.transform = X(b.dir * W + dx); }); };
+  const move = e => {
+    const q = e.touches[0], dx = q.clientX - x, dy = q.clientY - y; if (e.touches.length > 1) return stop();
+    if (!S) { // the first real movement decides whose it is
+      if (Math.hypot(dx, dy) < 5) return; const more = row && row.scrollWidth - row.clientWidth > 1 && (dx < 0 ? row.scrollLeft < row.scrollWidth - row.clientWidth - 1 : row.scrollLeft > 1);
+      if (DRAG || VIEW || dlg.open || V.s !== 'day' || (HOLD && HOLD.now) || !e.cancelable || more || e.timeStamp - t0 > 450 || Math.abs(dx) < Math.abs(dy) * 1.3) return off();
+      if (TURN) TURN(); endHold(); const t = tripOf(V.t), l = strip(t); S = SWIPE = { t, l, k: l.indexOf(V.y), deep: scrollY > 62, kids: [...app.children].filter(k => !k.matches('.strip')), by: {}, x: q.clientX, lx: q.clientX, lt: e.timeStamp, v: 0, dx: 0 };
+    }
+    e.preventDefault(); const w = e.timeStamp - S.lt; if (w > 0) { S.v = S.v * .4 + (q.clientX - S.lx) / w * .6; S.lx = q.clientX; S.lt = e.timeStamp; }
+    const go = q.clientX - S.x, dir = go < 0 ? 1 : -1, n = S.l[S.k + dir]; if (go && n && !S.by[dir]) S.by[dir] = beside(S.t, n, dir, S.deep); S.dx = n ? go : go / 3.6; place(S.dx); // (at the first and last day it gives a little)
+  };
+  const up = e => {
+    off(); if (!S) return; if (e.timeStamp - S.lt > 90) S.v = 0; const dir = S.dx < 0 ? 1 : -1, n = S.l[S.k + dir], far = Math.abs(S.dx), v = -S.v * dir; if (!n || far < 14 || v < -.25 || far + v * 220 < W * .32) return back(); // (how far it would have gone on: a long slow one counts, and a short quick one)
+    GLIDE = { dx: S.dx, v }; SWIPE = null; WAIT = false; try { act.day({ dataset: { y: n } }); } finally { GLIDE = null; Object.values(S.by).forEach(b => b.w.remove()); }
+  };
+  /** Not far enough: everything goes back to where it was. */
+  const back = () => {
+    const s = S, dx = s.dx, l = Object.values(s.by); SWIPE = null; s.kids.forEach(k => { k.style.transform = ''; }); const end = () => l.forEach(b => b.w.remove()); if (CALM.matches || !dx) end(); else { const o = { duration: 220, easing: EASE }; s.kids.forEach(k => k.animate([{ transform: X(dx) }, { transform: 'none' }], o)); l.forEach(b => { b.m.animate([{ transform: X(b.dir * W + dx) }, { transform: X(b.dir * W) }], { ...o, fill: 'forwards' }); }); setTimeout(end, 240); } if (WAIT && !typing()) refresh();
+  };
+  const stop = () => { off(); if (S) back(); };
+  a.addEventListener('touchmove', move, { passive: false }); a.addEventListener('touchend', up); a.addEventListener('touchcancel', stop); // (on what was touched: that goes on also when the page is drawn again)
+}, { passive: true });
 /** Something taken away leaves a copy for a moment, which moves off (k); the thing itself is gone at once. */
 function bye(e, k, ms, z) {
   const r = e && !CALM.matches && !document.hidden && e.getBoundingClientRect(); if (!r || !r.width) return; const g = e.cloneNode(true); [g, ...g.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id')); g.inert = true;
@@ -320,20 +360,22 @@ function fixHtml(i, ed) {
     (ed ? (ph ? '<button class="fold" data-a="fold" data-keep aria-expanded="' + !isSmall(i.id) + '" aria-label="Photos of ' + esc(C.label(i)) + '">' + I.down + '</button>' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
     (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="' + (p.v ? 'Video, ' + C.fmtLen(p.v) + ', ' : 'Photo ') + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + (PIC.has(p.i) ? '<img alt="" decoding="async" src="' + PIC.get(p.i) + '">' : '') + '</button>' + (p.v ? '<span class="len">' + I.play + C.fmtLen(p.v) + '</span>' : '') + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this ' + (p.v ? 'video' : 'photo') + '"><i>' + I.x + '</i></button>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
 }
+/** The days in the strip: the trip's, and the one you're on. */
+const strip = t => { const l = span(t); if (!l.includes(V.y)) l.push(V.y); return l.sort(); }, centre = e => { const c = e.querySelector('.strip [aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23; };
+const dayHtml = (t, d, ys) => '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === d.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
+  '<h1>' + dayNo(t, d.y) + '</h1><input class="title" id="ttl" placeholder="Title" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
+  '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
+  '<button class="saved" id="sv" data-a="settings" hidden></button><div class="fill">' + (d.y === C.today() && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
+  '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 1) : gapHtml(i.t, k, nameGap(d, k))).join('') + '</div>' +
+  '<div class="rest" data-a="end"></div>';
 function drawDay(t) {
   LAST = V.y;
-  const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = span(t); if (!ys.includes(V.y)) ys.push(V.y);
+  const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = strip(t);
   if (fillEvents(t, d)) saveDay(t, d, 1);
   if (!C.inOrder(d.items)) { const was = JSON.stringify(d.items); d.items = C.order(d.items); saveDay(t, d); setTimeout(() => toast('Put in time order.', 0, 7000, [['Undo', () => { const n = live(t, d.y); n.items = C.asPlaced(C.tidy(JSON.parse(was))); changed(t, n); }]]), 0); }
   nav(back(t.name), photoTop() + (d.items.some(i => i.k === 'ph') ? foldBtn() : '') + B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
-  app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
-    '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
-    '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
-    '<button class="saved" id="sv" data-a="settings" hidden></button><div class="fill">' + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
-    '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 1) : gapHtml(i.t, k, nameGap(d, k))).join('') + '</div>' +
-    '<div class="rest" data-a="end"></div>';
-  const c = app.querySelector('[aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23;
-  thumbs(); status(); weather(t, d); if (now && !C.placeLine(d)) autoHere();
+  app.innerHTML = dayHtml(t, d, ys); centre(app);
+  thumbs(); status(); warm(t); weather(t, d); if (now && !C.placeLine(d)) autoHere();
   if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); HIT = el; } delete V.hit; }
 }
 const photoTop = () => B('pick', I.addphoto, 'Add photos and videos');
@@ -342,9 +384,9 @@ const nameGap = (d, k) => { const n = d.items[k + 1], p = d.items[k - 1]; return
 const mirror = v => v.split('\n').map((l, n) => '<p><i class="dash" data-l="' + n + '"></i>' + (esc(l) || '\u200b') + '</p>').join('');
 const gapHtml = (v, k, n) => '<div class="gap' + (v.trim() ? '' : ' none') + '"><div class="mir" aria-hidden="true">' + mirror(v) + '</div><textarea data-k="' + k + '" rows="1" autocapitalize="sentences" aria-label="' + esc(n) + '">' + esc(v) + '</textarea></div>';
 /** The small pictures this page doesn't have in hand yet, all at once. Redraws have them already (PIC), so nothing blinks. */
-async function thumbs() {
-  const l = [...app.querySelectorAll('[data-p]')].filter(e => !e.firstChild.firstChild); if (!l.length) return; if (PIC.size > 600) for (const [k, u] of PIC) if (u[0] === 'd') PIC.delete(k);
-  const ps = new Map((V.s === 'day' ? [DAY] : daysOf(tripOf(V.t))).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps)).map(p => [p.i, p]));
+async function thumbs(root, day) {
+  const l = [...(root || app).querySelectorAll('[data-p]')].filter(e => !e.firstChild.firstChild); if (!l.length) return; if (PIC.size > 600) for (const [k, u] of PIC) if (u[0] === 'd') PIC.delete(k);
+  const ps = new Map((day ? [day] : V.s === 'day' ? [DAY] : daysOf(tripOf(V.t))).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps)).map(p => [p.i, p]));
   const got = await Promise.all(l.map(e => ps.has(e.dataset.p) ? PIC.get(e.dataset.p) || small(ps.get(e.dataset.p)) : ''));
   l.forEach((e, n) => { const p = ps.get(e.dataset.p); if (got[n] && !PIC.has(e.dataset.p)) PIC.set(e.dataset.p, got[n]); if (!e.firstChild.firstChild) e.firstChild.innerHTML = got[n] ? '<img alt="" class="in" src="' + got[n] + '">' : p && p.v ? '' : FRESH.has(e.dataset.p) ? '' : I.photo; });
 }
@@ -388,7 +430,7 @@ app.addEventListener('paste', e => { // dashes from Notes come off: the page dra
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.fix input,#ttl')) e.target.blur(); const g = e.target.closest('.grip'), k = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (g && k) { e.preventDefault(); const id = g.closest('.fix').dataset.id; DAY.items = C.settle(C.move(DAY.items, id, k), [id]); saveDay(tripOf(V.t), DAY); keep(draw); card(id).querySelector('.grip').focus(); } });
 app.addEventListener('focusout', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && DAY && DAY.items.find(x => x.id === n); if (i && i.k === 'ev' && !i.name) { i.name = evName(i); delete i.own; e.target.value = i.name; saveDay(tripOf(V.t), DAY); }
-  setTimeout(() => { if (V.s === 'day' && !DRAG && !VIEW && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY, 1); keep(draw); } } soon(600); }, 350); });
+  setTimeout(() => { if (V.s === 'day' && !DRAG && !VIEW && !SWIPE && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY, 1); keep(draw); } } soon(600); }, 350); });
 const CALM = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.8,.2,1)'; let LAND = null;
 /** Where every card, photo and stretch of words is on the screen. */
 function spots() {
@@ -443,7 +485,7 @@ async function calendar(force) {
   calBusy = 0; refresh();
 }
 function fillEvents(t, d) { if (d.y > C.today()) return false; const all = CAL.all[d.y] ? C.allDay(CAL.all[d.y], SET) : d.all || [], c = JSON.stringify(all) !== JSON.stringify(d.all || []); if (c) d.all = all; return C.addEvents(d, CAL.days[d.y] || [], SET) || c; }
-function refresh() { if (V.s !== 'day') { if (V.s !== 'find' && !dlg.open) keep(draw); return; } if (typing() || dlg.open || DRAG || VIEW) { WAIT = true; status(); } else keep(draw); }
+function refresh() { if (V.s !== 'day') { if (V.s !== 'find' && !dlg.open) keep(draw); return; } if (typing() || dlg.open || DRAG || VIEW || SWIPE) { WAIT = true; status(); } else keep(draw); }
 
 let TOWNS; const towns = () => TOWNS || (TOWNS = fetch('places.txt').then(r => r.text()).then(C.readPlaces).catch(() => { TOWNS = null; return []; }));
 /** The big picture's longest side and how much it's squeezed: about 23 MB for 100 photos (owner's pick, 2026-12-23; it was 1600 and .82, 40 MB). The originals stay in Photos. */
@@ -564,7 +606,7 @@ async function weather(t, d) {
  */
 let SYNC = Object.assign({ at: 0, now: 0, vs: {}, sent: {}, big: {}, pics: [], drop: [] }, store.get('sync', {})), syncing = 0, syncT = 0, due = 0, asked = 0, NET = '', FAIL = 0; const NOPIC = new Set();
 const soon = ms => { if (!KEY) return; const at = Date.now() + ms; if (syncT && due <= at) return; clearTimeout(syncT); due = at; syncT = setTimeout(sync, ms); };
-const toSend = (id, up) => !!up && (!SYNC.vs[id] || SYNC.vs[id][1] !== up), busy = () => typing() || dlg.open || DRAG || VIEW;
+const toSend = (id, up) => !!up && (!SYNC.vs[id] || SYNC.vs[id][1] !== up), busy = () => typing() || dlg.open || DRAG || VIEW || SWIPE;
 const waiting = () => ({ ts: TRIPS.filter(t => toSend(t.id, t.up)), ds: TRIPS.filter(t => !t.del).flatMap(t => daysOf(t).filter(d => toSend(t.id + ':' + d.y, d.up)).map(d => ({ t, d, id: t.id + ':' + d.y }))) });
 const forget = t => { daysOf(t).forEach(d => store.del('d:' + t.id + ':' + d.y)); ['vs', 'sent', 'big'].forEach(k => Object.keys(SYNC[k]).forEach(i => { if (i.startsWith(t.id + ':')) delete SYNC[k][i]; })); store.set('sync', SYNC); };
 function takeTrip({ t, v }) {
@@ -739,7 +781,7 @@ function openView(pid, some, by) {
   let H = null; const back = () => { const h = H; H = null; if (!h || !h.on) return; const e = h.e, t = e.style.transform; e.style.transform = ''; v.style.background = ''; bars().forEach(b => { b.style.opacity = ''; }); const S = VIEW; if (S) S.hold = 0; if (CALM.matches) rest(S); else { const a = e.animate([{ transform: t }, { transform: 'none' }], { duration: 220, easing: EASE }); a.onfinish = a.oncancel = () => rest(S); v.animate([{ background: 'rgba(0,0,0,' + h.dark + ')' }, { background: '#000' }], { duration: 220 }); } };
   v.onpointerdown = e => { if (!e.isPrimary) return back(); if (e.target.closest('button') || (visualViewport && visualViewport.scale > 1.05)) return; H = { id: e.pointerId, x: e.clientX, y: e.clientY, ly: e.clientY, lt: e.timeStamp, v: 0 }; };
   v.onpointermove = e => {
-    const h = H; if (!h || e.pointerId !== h.id || !VIEW) return; const dx = e.clientX - h.x, dy = e.clientY - h.y; if (!h.on) { if (Math.hypot(dx, dy) < 7) return; if (dy <= Math.abs(dx)) { H = null; return; } h.on = VIEW.hold = 1; bring(VIEW); h.e = $('vrow').children[VIEW.n]; fly(h.e); h.e.style.transformOrigin = h.x + 'px ' + h.y + 'px'; try { v.setPointerCapture(h.id); } catch (x) { /* a mouse does without */ } }
+    const h = H; if (!h || e.pointerId !== h.id || !VIEW) return; const dx = e.clientX - h.x, dy = e.clientY - h.y; if (!h.on) { if (Math.hypot(dx, dy) < 7) return; if (dy <= Math.abs(dx)) { H = null; return; } h.on = VIEW.hold = 1; VIEW.fly = null; bring(VIEW); h.e = $('vrow').children[VIEW.n]; v.getAnimations({ subtree: true }).forEach(a => a.cancel()); fly(h.e); h.e.style.transformOrigin = h.x + 'px ' + h.y + 'px'; try { v.setPointerCapture(h.id); } catch (x) { /* a mouse does without */ } }
     const dt = e.timeStamp - h.lt; if (dt > 0) { h.v = h.v * .4 + (e.clientY - h.ly) / dt * .6; h.ly = e.clientY; h.lt = e.timeStamp; } const p = Math.max(0, Math.min(1, dy / (innerHeight * .6))); h.dy = dy; h.dark = (1 - p * .95).toFixed(3); h.e.style.transform = 'translate(' + dx + 'px,' + (dy < 0 ? dy / 4 : dy) + 'px) scale(' + (1 - p * .42) + ')'; v.style.background = 'rgba(0,0,0,' + h.dark + ')'; bars().forEach(b => { b.style.opacity = Math.max(0, 1 - p * 5); });
   };
   v.onpointerup = e => { const h = H; if (!h || !h.on || e.pointerId !== h.id) { H = null; return; } if (e.timeStamp - h.lt > 90) h.v = 0; if (h.dy > 90 || (h.v > .45 && h.dy > 16)) { H = null; VIEW.drop = h; goBack(); } else back(); }; v.onpointercancel = back;
@@ -764,7 +806,7 @@ async function showSlide() {
   const S = VIEW, x = S.l[S.n]; $('vn').textContent = S.l.length > 1 ? S.n + 1 + ' of ' + S.l.length : ''; const cap = [C.fmtTime(x.p.s / 60), x.i.name || x.i.pl, x.p.v ? C.fmtLen(x.p.v) + ' video' : ''].filter(Boolean).join(' · '); $('vcap').textContent = cap; if (S.on != null && S.on !== S.n && !CALM.matches) $('vcap').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); S.on = S.n; clearInterval(S.play);
   await Promise.all([S.n, S.n + 1, S.n - 1].map(async n => {
     const e = $('vrow') && $('vrow').children[n], y = S.l[n]; if (!e || !y || e.dataset.on) return; e.dataset.on = 1; const alt = (y.p.v ? 'Video' : 'Photo') + ' from ' + C.fmtTime(y.p.s / 60);
-    const show = async u => { const s = new Image(); s.alt = alt; s.src = u; try { await s.decode(); } catch (q) { /* shown anyway */ } if (VIEW !== S) return; const old = [...e.children], F = S.fly, off = () => old.forEach(x => x.remove()); e.append(s); if (F && F.n === n) { S.fly = null; off(); rise(S, e, F.h); } else if (old.length && !CALM.matches) s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }).onfinish = off; else off(); }, id = y.p.i;
+    const show = async u => { const s = new Image(); s.alt = alt; s.src = u; try { await s.decode(); } catch (q) { /* shown anyway */ } if (VIEW !== S) return; const old = [...e.children], F = S.fly, off = () => old.forEach(x => x.remove()); e.append(s); if (F && F.n === n) { S.fly = null; off(); rise(S, e, F.h); } else if (old.length && !CALM.matches) { const a = s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); a.onfinish = a.oncancel = off; } else off(); }, id = y.p.i;
     const wait = setTimeout(() => { if (PIC.has(id) && !e.firstChild) show(PIC.get(id)); }, S.fly && S.fly.n === n ? 60 : 140), f = (!y.p.v && FRESH.get(id)) || await pGet('f:' + id); clearTimeout(wait); if (VIEW !== S) return;
     if (f) { const u = URL.createObjectURL(f instanceof Blob ? f : new Blob([f], { type: 'image/jpeg' })); S.urls.push(u); await show(u); } else { y.lo = 1; const k = PIC.get(id) || await small(y.p); if (k && VIEW === S) await show(k); } }));
   if (VIEW !== S || S.l[S.n] !== x) return; if (x.p.v) return playFilm(S, x, cap); if (x.lo) $('vcap').textContent = cap + '. This is only a small preview. Add this photo again with the button at the top right to see it sharp.';
@@ -815,7 +857,7 @@ let armed = 0;
 const act = {
   back() { if (V.s === 'map' && MAP && MAP.back()) return; if (V.map) return goBack(); if (V.s === 'day' || V.s === 'read' || V.s === 'map') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
   pick() { towns(); if (dlg.open) dlg.close(); PICK = { t: V.t, at: Date.now() }; $('pick').click(); }, map() { go({ s: 'map', t: V.t }); }, mapat(b) { const id = b.closest('.fix').dataset.id; go({ s: 'map', t: V.t, at: id, card: id, map: 1 }); }, find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
-  trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
+  trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y, map: V.s === 'day' ? V.map : undefined }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
   write() { go({ s: 'day', t: V.t, y: C.today() }, '', 'fade'); act.end(); const a = app.querySelectorAll('.gap textarea'), b = a[a.length - 1].getBoundingClientRect().bottom; scrollBy({ top: b - innerHeight * .42, behavior: 'instant' }); },
   hit(b) { go({ s: 'day', t: b.dataset.t, y: b.dataset.y, hit: b.dataset.h }); },
   create() { const n = $('tn').value.trim(), s = $('ts').value || C.today(); if (!n) { $('tn').focus(); return toast('Give the trip a name.'); } const t = { id: uid(), name: n, start: s }; saveTrip(t); dlg.close(); calendar(1); go(active(t) ? { s: 'day', t: t.id, y: C.today() } : { s: 'trip', t: t.id }); },
