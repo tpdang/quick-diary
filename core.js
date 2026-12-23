@@ -55,9 +55,15 @@
     [flat[i], flat[j]] = [flat[j], flat[i]];
     return tidy(flat);
   }
+  /** Your calendar choices, S: {off: [calendars turned off], never: [event names never to fill in], all: 'none' | 'one' | 'all'}. */
+  const wanted = (e, S) => !(S.off || []).includes(e.c) && !(S.never || []).includes(fold(e.name).trim());
+  /** All-day events worth a line on the day: by default only ones that last a single day (a week-long one isn't about any one day). */
+  const allDay = (l, S) => S.all === 'none' ? [] : (l || []).filter(e => wanted(e, S) && (S.all === 'all' || !e.long)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i);
   /** Calendar events for the day: new ones go in, changed ones follow the calendar, ones you removed stay out. */
-  function addEvents(day, evs) {
-    let changed = false;
+  function addEvents(day, evs, S) {
+    let changed = false; S = S || {};
+    for (const e of evs) if (!wanted(e, S) && day.items.some(x => x.id === e.id)) { day.items = remove(day.items, e.id); changed = true; } // (your words stay)
+    evs = evs.filter(e => wanted(e, S));
     const hide = day.hide || [];
     for (const e of evs) {
       if (hide.includes(e.id)) continue;
@@ -219,7 +225,7 @@
   /** Changed on two devices: the one written last wins, day by day. */
   const newer = (a, b) => !a ? b : !b ? a : (b.up || 0) > (a.up || 0) ? b : a;
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, move, addEvents, km, groups, addPhotos, exif,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, move, wanted, allDay, addEvents, km, groups, addPhotos, exif,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, newer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);

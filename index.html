@@ -59,7 +59,7 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:11px 16px;font-size:17px;cursor:pointer}
 .row+.row::before{content:'';position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep)}
 .row span{flex:1;min-width:0}.row b{font-weight:600;display:block}.row small{display:block;color:var(--sec);font-size:15px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row.red{color:var(--red)}.row .num{width:34px;text-align:center;font-size:12px;color:var(--sec);line-height:1.2;flex:none}.row .num b{font-size:20px;color:var(--text)}
+.row.red{color:var(--red)}.row input[type=checkbox],.row input[type=radio]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--acc)}.row input[switch]{width:auto;height:auto}.row .num{width:34px;text-align:center;font-size:12px;color:var(--sec);line-height:1.2;flex:none}.row .num b{font-size:20px;color:var(--text)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.g .btn:not(.main){background:var(--card)}
 .field{display:block;margin-top:14px;font-size:15px;color:var(--sec)}
 .field input,.field textarea{display:block;width:100%;min-height:48px;margin-top:5px;padding:11px 14px;border:1px solid var(--sep);border-radius:12px;background:var(--page);color:var(--text);font-size:17px;-webkit-appearance:none}
@@ -86,7 +86,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.1.0';
+const VERSION = 'v0.1.1';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -102,10 +102,11 @@ const store = {
   set(k, v) { try { localStorage.setItem('qd-' + k, JSON.stringify(v)); return true; } catch (e) { toast('This phone is out of room for the diary. Save a backup file.'); return false; } },
   del(k) { localStorage.removeItem('qd-' + k); }
 };
-let TRIPS = store.get('trips', []), CAL = store.get('cal', { at: 0, days: {} }), KEY = store.get('key', null), ERR = '';
+let TRIPS = store.get('trips', []), CAL = store.get('cal', null), SET = store.get('set', { off: [], never: [], all: 'one' }), KEY = store.get('key', null), ERR = '';
 { const m = location.hash.match(/^#k=([\w-]+)/); // the link from QuickCal brings its key; in the Home Screen app it's then taken off the address
   if (m) { KEY = m[1]; store.set('key', KEY); if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) history.replaceState(null, '', location.pathname); }
   if (!KEY) try { KEY = JSON.parse(localStorage.getItem('qa-key')); } catch (e) { /* none */ } } // (on the PC the page shares QuickCal's)
+if (!CAL || CAL.v !== 2) CAL = { v: 2, at: 0, days: {}, all: {}, cals: {} };
 const trips = () => TRIPS.filter(t => !t.del).sort((a, b) => a.start < b.start ? 1 : -1), tripOf = id => TRIPS.find(t => t.id === id);
 const saveTrip = t => { t.up = Date.now(); if (!tripOf(t.id)) TRIPS.push(t); store.set('trips', TRIPS); };
 const getDay = (t, y) => { const d = store.get('d:' + t.id + ':' + y, null) || { y, title: '', items: [] }; d.items = C.tidy(d.items); return d; };
@@ -160,7 +161,7 @@ function drawDay(t) {
   const last = d.items.length - 1, words = d.items.some(i => i.k === 't' && i.t.trim()), hasPh = d.items.some(i => i.k === 'ph');
   app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
     '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title, if you want one" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
-    '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<div class="meta" style="margin:0">All day: ' + esc(d.all.join(', ')) + '</div>' : '') +
+    '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
     '<div class="fill">' + (hasPh ? '' : photoBtn('btn', 'Fill in from photos')) + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
     '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 'button') : gapHtml(i.t, k, k === 0 && !words ? (now ? 'What happened today?' : 'What happened?') : k === last && k ? 'And then?' : '', nameGap(d, k))).join('') + '</div>' +
     '<div class="rest" data-a="end"></div><p class="saved" id="sv"></p>';
@@ -228,15 +229,15 @@ async function calendar(force) {
   calBusy = 1;
   try {
     const want = V.t && tripOf(V.t) || t, back = C.daysBetween(want.start, C.today()), from = back > 100 && !want.done ? C.addDays(C.today(), -30) : want.start, n = Math.min(130, Math.max(21, C.daysBetween(from, C.today()) + 21));
-    const r = await call(QC_API, 'data', { ahead: true, from, n: back > 130 ? 45 : n }), days = {}, all = {};
-    (r.days || []).forEach(d => { days[d.ymd] = days[d.ymd] || []; all[d.ymd] = d.items.filter(i => i.k === 'event' && i.allDay).map(i => i.name);
-      d.items.forEach(i => { if (i.k !== 'event' || i.allDay) return; const a = new Date(i.st), b = new Date(i.end), p = C.place(C.ymd(a), a.getHours() * 60 + a.getMinutes()), len = Math.round((b - a) / 6e4);
-        const l = days[p.y] = days[p.y] || []; if (!l.some(x => x.id === i.id)) l.push({ id: i.id, m: p.m, e: p.m + len, name: i.name, loc: i.location || '' }); }); });
-    CAL = { at: Date.now(), days: Object.assign({}, CAL.days, days), all: Object.assign({}, CAL.all, all) }; store.set('cal', CAL); ERR = '';
+    const r = await call(QC_API, 'data', { ahead: true, from, n: back > 130 ? 45 : n }), days = {}, all = {}, cals = Object.assign({}, CAL.cals);
+    (r.days || []).forEach(d => { days[d.ymd] = days[d.ymd] || []; all[d.ymd] = d.items.filter(i => i.k === 'event' && i.allDay).map(i => ({ name: i.name, c: i.c, long: i.end - i.st > 36 * 36e5 }));
+      d.items.forEach(i => { if (i.k !== 'event') return; cals[i.c] = { name: i.cal || 'Calendar', color: /^#[0-9a-f]{3,8}$/i.test(i.color) ? i.color : '' }; if (i.allDay) return; const a = new Date(i.st), b = new Date(i.end), p = C.place(C.ymd(a), a.getHours() * 60 + a.getMinutes()), len = Math.round((b - a) / 6e4);
+        const l = days[p.y] = days[p.y] || []; if (!l.some(x => x.id === i.id)) l.push({ id: i.id, m: p.m, e: p.m + len, name: i.name, loc: i.location || '', c: i.c }); }); });
+    CAL = { v: 2, at: Date.now(), cals, days: Object.assign({}, CAL.days, days), all: Object.assign({}, CAL.all, all) }; store.set('cal', CAL); ERR = '';
   } catch (e) { if (e.said) ERR = e.message; }
   calBusy = 0; refresh();
 }
-function fillEvents(t, d) { if (d.y > C.today()) return false; const all = (CAL.all || {})[d.y] || d.all || [], c = JSON.stringify(all) !== JSON.stringify(d.all || []); if (c) d.all = all; return C.addEvents(d, (CAL.days || {})[d.y] || []) || c; }
+function fillEvents(t, d) { if (d.y > C.today()) return false; const all = CAL.all[d.y] ? C.allDay(CAL.all[d.y], SET) : d.all || [], c = JSON.stringify(all) !== JSON.stringify(d.all || []); if (c) d.all = all; return C.addEvents(d, CAL.days[d.y] || [], SET) || c; }
 function refresh() { if (V.s !== 'day') { if (V.s !== 'find' && !dlg.open) keep(draw); return; } if (typing() || dlg.open) { WAIT = true; status(); } else keep(draw); }
 
 let TOWNS; const towns = () => TOWNS || (TOWNS = fetch('places.txt').then(r => r.text()).then(C.readPlaces).catch(() => { TOWNS = null; return []; }));
@@ -269,7 +270,10 @@ async function photos(files) {
   toast([s, out ? out + ' from outside this trip.' : '', none ? none + ' had no date.' : '', put && noPlace === n - none - out ? 'No places in them: in the photo picker, tap Options and turn on Location.' : ''].filter(Boolean).join(' '), 0, 6000);
   if (dlg.open) dlg.close(); if (V.s !== 'home') keep(draw);
 }
-document.addEventListener('change', e => { if (e.target.matches('[data-photos]')) { const f = [...e.target.files]; photos(f).catch(x => toast('Couldn’t read those photos: ' + x.message)); e.target.value = ''; } if (e.target.id === 'restore') restore(e.target.files[0]); });
+document.addEventListener('change', e => { if (e.target.matches('[data-photos]')) { const f = [...e.target.files]; photos(f).catch(x => toast('Couldn’t read those photos: ' + x.message)); e.target.value = ''; }
+  if (e.target.name === 'ad') { SET.all = e.target.value; saveSet(); }
+  if (e.target.dataset.cal) { const c = e.target.dataset.cal; SET.off = SET.off.filter(x => x !== c); if (!e.target.checked) SET.off.push(c); saveSet(); }
+  if (e.target.id === 'restore') restore(e.target.files[0]); });
 function here() {
   const t = tripOf(V.t), d = DAY; if (!navigator.geolocation) return toast('This device can’t share its location.');
   navigator.geolocation.getCurrentPosition(async p => { const la = +p.coords.latitude.toFixed(4), lo = +p.coords.longitude.toFixed(4), l = await towns(); d.here = { lat: la, lon: lo, pl: l.length ? C.placeName(l, la, lo) : '' }; saveDay(t, d); refresh(); },
@@ -292,15 +296,24 @@ dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 let toastT; function toast(s, stay, ms) { const e = $('toast'); e.textContent = s; e.classList.toggle('on', !!s); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => e.classList.remove('on'), ms || 3200); }
 const newSheet = () => sheet('<h3>New trip</h3><label class="field">Name<input id="tn" autocomplete="off" maxlength="80"></label><label class="field">First day<input id="ts" type="date" value="' + C.today() + '"></label><div class="acts"><button class="btn main" data-a="create">Start</button></div>');
 const pasteSheet = t => sheet('<h3>Paste from Notes</h3><p class="note">' + (t ? 'Lines under “Day 1”, “Day 2” and so on go to those days.' : 'Put the trip’s name on top, then “Day 1”, “Day 2” and so on.') + (t ? '' : '</p><label class="field">First day of the trip<input id="ps" type="date" value="' + C.today() + '"></label><p style="margin:0">') + '</p><label class="field">Your note<textarea id="pt"></textarea></label><div class="acts"><button class="btn main" data-a="import">Add it</button></div>');
+/** The event's own name in the calendar (you may have renamed it here). */
+const evName = i => ((CAL.days[DAY.y] || []).find(e => e.id === i.id) || i).name;
+const saveSet = () => { store.set('set', SET); WAIT = true; };
+function calSheet() {
+  const on = (v, n) => '<label class="row"><span>' + n + '</span><input type="radio" name="ad" value="' + v + '"' + (SET.all === v ? ' checked' : '') + '></label>', cs = Object.keys(CAL.cals).sort((a, b) => CAL.cals[a].name < CAL.cals[b].name ? -1 : 1);
+  sheet('<h3>What fills in from your calendar</h3><p class="note">Events with a time go on the day they start. Tasks never fill in.</p>' + (cs.length ? '<p class="note">Calendars</p><div class="list" style="margin-top:8px">' + cs.map(c => '<label class="row"><i style="width:12px;height:12px;border-radius:50%;background:' + (CAL.cals[c].color || 'var(--ter)') + '"></i><span>' + esc(CAL.cals[c].name) + '</span><input type="checkbox" switch data-cal="' + esc(c) + '"' + (SET.off.includes(c) ? '' : ' checked') + '></label>').join('') + '</div>' : '') +
+    '<p class="note">All-day events</p><div class="list" style="margin-top:8px">' + on('none', 'Don’t show them') + on('one', 'Only ones that last one day') + on('all', 'Show them all') + '</div>' +
+    (SET.never.length ? '<p class="note">Never filled in. Tap one to allow it again.</p><div class="list" style="margin-top:8px">' + SET.never.map(n => row('allow', esc(n), '', ' data-n="' + esc(n) + '"')).join('') + '</div>' : ''));
+}
 function fixSheet(i) {
   const map = i.k === 'ph' && i.lat != null ? i.lat + ',' + i.lon : i.k === 'ev' && i.loc ? i.loc : '';
   sheet('<h3>' + esc(C.label(i)) + '</h3><p class="sub">' + C.fmtRange(i.m, i.e) + (i.loc ? '<br>' + esc(i.loc) : '') + '</p><div class="pics" id="pics"></div><label class="field">Name<input id="fn" autocomplete="off" value="' + esc(C.label(i)) + '"></label><div class="list" style="margin-top:14px">' +
-    (map ? '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(map) + '"><span>Open in Google Maps</span></a>' : '') + row('up', 'Move up a line') + row('down', 'Move down a line') + row('rm', 'Remove from the day', 'red') + '</div>');
+    (map ? '<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(map) + '"><span>Open in Google Maps</span></a>' : '') + row('up', 'Move up a line') + row('down', 'Move down a line') + row('rm', 'Remove from this day', 'red') + (i.k === 'ev' ? row('never', 'Never fill in “' + esc(evName(i)) + '”', 'red', ' data-n="' + esc(evName(i)) + '"') : '') + '</div>');
   dlg.dataset.id = i.id; if (i.k === 'ph') thGet(i.id).then(l => { if ($('pics')) $('pics').innerHTML = l.map(s => '<img alt="" src="' + s + '">').join(''); });
 }
 dlg.addEventListener('close', () => { const f = $('fn'), i = f && DAY && DAY.items.find(x => x.id === dlg.dataset.id); if (i && f.value.trim() && f.value.trim() !== C.label(i)) { i.name = f.value.trim(); i.own = 1; saveDay(tripOf(V.t), DAY); WAIT = true; } $('sheet').innerHTML = ''; if (WAIT && V.s === 'day' && !typing()) { WAIT = false; keep(draw); } });
 const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Your calendar is connected through QuickCal' + (CAL.at ? ', last read ' + new Date(CAL.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'To fill in calendar events, paste your QuickGym or QuickCal link here once.') + '</p>' + (KEY ? '' : '<label class="field">Link<input id="kk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="acts"><button class="btn main" data-a="key">Connect</button></div>') +
-  '<div class="list">' + (KEY ? row('recal', 'Read the calendar again') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
+  '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
 async function give(name, text, type) { const f = new File([text], name, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
 async function restore(f) { try { const b = JSON.parse(await f.text()); if (b.app !== 'QuickDiary') throw 0; let n = 0; b.trips.forEach(t => { const h = tripOf(t.id); if (!h) TRIPS.push(t); else if (C.newer(h, t) === t) Object.assign(h, t); }); store.set('trips', TRIPS); b.days.forEach(x => { const k = 'd:' + x.trip + ':' + x.d.y, h = store.get(k, null); if (C.newer(h, x.d) === x.d) { store.set(k, x.d); n++; } }); dlg.close(); draw(); toast(n + (n === 1 ? ' day' : ' days') + ' loaded.'); } catch (e) { toast('That isn’t a QuickDiary backup file.'); } }
 let armed = 0;
@@ -320,9 +333,11 @@ const act = {
   fix(b) { if (V.s === 'day') fixSheet(DAY.items.find(i => i.id === b.dataset.id)); },
   up() { DAY.items = C.move(DAY.items, dlg.dataset.id, -1); saveDay(tripOf(V.t), DAY); keep(draw); }, down() { DAY.items = C.move(DAY.items, dlg.dataset.id, 1); saveDay(tripOf(V.t), DAY); keep(draw); },
   rm() { const id = dlg.dataset.id; (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); saveDay(tripOf(V.t), DAY); $('sheet').innerHTML = ''; dlg.close(); keep(draw); },
+  calset: calSheet, never(b) { const n = C.fold(b.dataset.n).trim(); if (!SET.never.includes(n)) SET.never.push(n); saveSet(); $('sheet').innerHTML = ''; dlg.close(); toast('It won’t fill in again. Undo in ⋯, What fills in from your calendar.', 0, 5000); }, allow(b) { SET.never = SET.never.filter(x => x !== b.dataset.n); saveSet(); calSheet(); },
+  allday() { sheet('<h3>All-day events</h3><div class="list">' + DAY.all.map(n => row('never', 'Never show “' + esc(n) + '”', 'red', ' data-n="' + esc(n) + '"')).join('') + row('calset', 'What fills in from your calendar') + '</div>'); },
   place() { sheet('<h3>Where were you?</h3><label class="field">Place<input id="pl" autocomplete="off" value="' + esc(C.placeLine(DAY)) + '"></label><div class="acts"><button class="btn main" data-a="setplace">Save</button></div>'); },
   setplace() { DAY.place = $('pl').value.trim(); if (!DAY.place) delete DAY.here; saveDay(tripOf(V.t), DAY); dlg.close(); keep(draw); },
-  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + photoBtn('row', 'Fill in from photos').replace(I.photo, '') + row('place', 'Change the place') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + '</div>'); },
+  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + photoBtn('row', 'Fill in from photos').replace(I.photo, '') + row('place', 'Change the place') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + (KEY ? row('calset', 'What fills in from your calendar') : '') + '</div>'); },
   tripmenu() { const t = tripOf(V.t); armed = 0; sheet('<h3>' + esc(t.name) + '</h3><label class="field">Name<input id="rn" autocomplete="off" value="' + esc(t.name) + '"></label><label class="field">First day<input id="rs" type="date" value="' + t.start + '"></label><div class="acts"><button class="btn main" data-a="edit">Save</button></div><div class="list">' + photoBtn('row', 'Fill in every day from photos').replace(I.photo, '') + row('paste', 'Paste from Notes') + row('done', t.done ? 'The trip isn’t over' : 'The trip is over') + row('kill', 'Delete the trip', 'red') + '</div>'); },
   edit() { const t = tripOf(V.t); t.name = $('rn').value.trim() || t.name; t.start = $('rs').value || t.start; saveTrip(t); dlg.close(); draw(); },
   done() { const t = tripOf(V.t); t.done = !t.done; saveTrip(t); dlg.close(); draw(); },
@@ -340,5 +355,6 @@ measure();
 let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap'); } calendar(); };
 addEventListener('visibilitychange', wake); addEventListener('online', () => { calendar(); if (V.s === 'day' && DAY) weather(tripOf(V.t), DAY); }); wake();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && performance.now() < 2e4 && !typing() && !dlg.open) location.reload(); }); } // a new version shows right after opening, never while you write
 </script></body></html>
