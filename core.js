@@ -45,12 +45,24 @@
    */
   function insert(items, a, fresh) {
     items = tidy(items); const isNew = x => !!(fresh && fresh.has(x.id));
-    let i = items.findIndex(x => x.k !== 't' && x.m > a.m);
+    let i = items.findIndex(x => x.k !== 't' && !x.mv && x.m > a.m);
     if (i < 0) i = items.length;
     const above = items[i - 2], below = items[i], at = below && !isNew(below) && (!above || isNew(above)) ? i - 1 : i;
     if (fresh) fresh.add(a.id);
     return tidy([...items.slice(0, at), a, ...items.slice(at)]);
   }
+  /** In time order? Cards you dragged somewhere else yourself (mv) don't count: they stay where you put them. */
+  const inOrder = items => (items || []).filter(x => x.k !== 't' && !x.mv).every((x, i, a) => !i || a[i - 1].m <= x.m);
+  /** Puts the cards in time order. The words under a card go with it (so does a card placed there by hand); words at the top of the day stay there. */
+  function order(items) {
+    items = tidy(items); if (inOrder(items)) return items; const head = [items[0]], l = [];
+    for (let i = 1; i < items.length; i += 2) { const c = items[i], w = items[i + 1]; if (c.mv) (l.length ? l[l.length - 1].x : head).push(c, w); else l.push({ m: c.m, x: [c, w] }); }
+    return tidy([...head, ...l.sort((a, b) => a.m - b.m).flatMap(b => b.x)]);
+  }
+  /** After moving something by hand: a card that's no longer in its time order is marked, so nothing moves it back. */
+  function settle(items, ids) { for (const id of ids) { const c = items.find(x => x.id === id); if (!c) continue; delete c.mv; if (!inOrder(items)) c.mv = 1; } return items; }
+  /** Marks every card that's out of order as placed by hand. */
+  function asPlaced(items) { let top = -1; for (const c of items) if (c.k !== 't' && !c.mv) { if (c.m < top) c.mv = 1; else top = c.m; } return items; }
   const remove = (items, id) => tidy((items || []).filter(x => x.id !== id));
   /** The day as one flat list, a line or a fixed point each: what dragging works on. */
   const flat = items => (items || []).flatMap(x => x.k === 't' ? lines(x.t).map(t => ({ k: 't', t })) : [x]);
@@ -90,7 +102,7 @@
   const allDay = (l, S) => S.all === 'none' ? [] : (l || []).filter(e => wanted(e, S) && (S.all === 'all' || !e.long)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i);
   /** Calendar events for the day: new ones go in, changed ones follow the calendar, ones you removed stay out. */
   function addEvents(day, evs, S) {
-    let changed = false; const now = new Set(); S = S || {};
+    let changed = false; const now = new Set(), neat = inOrder(day.items); S = S || {};
     for (const e of evs) if (!wanted(e, S) && day.items.some(x => x.id === e.id)) { day.items = remove(day.items, e.id); changed = true; } // (your words stay)
     evs = evs.filter(e => wanted(e, S));
     const hide = day.hide || [];
@@ -100,6 +112,7 @@
       if (!had) { day.items = insert(day.items, { k: 'ev', id: e.id, m: e.m, e: e.e, name: e.name, loc: e.loc || '' }, now); changed = true; }
       else if (had.m !== e.m || had.e !== e.e || (!had.own && had.name !== e.name)) { had.m = e.m; had.e = e.e; if (!had.own) had.name = e.name; changed = true; }
     }
+    if (changed && neat) day.items = order(day.items); // (an event moved to another time)
     return changed;
   }
 
@@ -312,7 +325,7 @@
     return out;
   }
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);

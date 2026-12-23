@@ -68,8 +68,11 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 /* dragging */
 .dash{position:absolute;left:-24px;top:0;width:24px;height:1.46em;pointer-events:auto;cursor:grab;-webkit-touch-callout:none}
 .fix,.pic{transition:background-color .15s,opacity .15s}
-.ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;box-shadow:0 12px 34px rgba(0,0,0,.36);scale:1.02;will-change:transform;animation:lift .16s ease-out}.ghost.fix{background:color-mix(in srgb,var(--acc) 9%,var(--fill))}@keyframes lift{from{scale:1;box-shadow:0 0 0 transparent;background-color:var(--fill)}}.ghost.line{background:var(--fill);border-radius:12px;padding:8px 14px;max-height:120px;overflow:hidden}
-.held{opacity:.28}.ins{position:absolute;left:10px;right:10px;top:0;height:2px;margin-top:-1px;border-radius:2px;background:var(--acc);pointer-events:none;opacity:0;transition:opacity .14s}.ins.on{opacity:.75}.join{background:color-mix(in srgb,var(--acc) 18%,var(--fill))}
+.ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;box-shadow:0 12px 34px rgba(0,0,0,.36);scale:1.02;will-change:translate;opacity:.94;animation:lift .16s ease-out}.ghost.fix{scale:.94;background:color-mix(in srgb,var(--acc) 9%,var(--fill))}@keyframes lift{from{scale:1;box-shadow:0 0 0 transparent;background-color:var(--fill)}}.ghost.line{background:var(--fill);border-radius:12px;padding:8px 14px;max-height:120px;overflow:hidden}
+.held{opacity:.28}.join{background:color-mix(in srgb,var(--acc) 18%,var(--fill));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
+/* while dragging, the page opens up where it will land; every line can move on its own (the copy behind the text box shows, the box hides) */
+.slot{position:absolute;left:0;right:0;top:0;border-radius:18px;background:color-mix(in srgb,var(--acc) 13%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent);pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .12s}.slot.on{opacity:1}
+.drag .gap textarea{visibility:hidden}.drag .mir{color:inherit}.drag .fix,.drag .mir p{transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .15s,opacity .15s}.drag .gone{opacity:0;transition:none!important}
 #bin{position:fixed;z-index:19;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);padding:13px 24px;border-radius:99px;background:var(--fill);border:1px solid var(--sep);color:var(--red);font-weight:600;pointer-events:none;white-space:nowrap}#bin.on{background:var(--red);border-color:var(--red);color:#fff}
 .land{animation:land .4s ease-out}@keyframes land{from{background-color:color-mix(in srgb,var(--acc) 9%,var(--fill))}}
 /* one photo, full screen */
@@ -112,7 +115,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.5.0';
+const VERSION = 'v0.6.0';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -217,6 +220,7 @@ function fixHtml(i, ed) {
 function drawDay(t) {
   const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = span(t); if (!ys.includes(V.y)) ys.push(V.y);
   if (fillEvents(t, d)) saveDay(t, d, 1);
+  if (!C.inOrder(d.items)) { const was = JSON.stringify(d.items); d.items = C.order(d.items); saveDay(t, d); setTimeout(() => toast('Put in time order.', 0, 7000, [['Undo', () => { const n = live(t, d.y); n.items = C.asPlaced(C.tidy(JSON.parse(was))); changed(t, n); }]]), 0); }
   nav(back(t.name), photoTop() + (d.items.some(i => i.k === 'ph') ? foldBtn() : '') + B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
   app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
     '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
@@ -277,14 +281,14 @@ app.addEventListener('paste', e => { // dashes from Notes come off: the page dra
   e.preventDefault(); const v = s.replace(/\r/g, '').split('\n').map(C.clean).filter((l, i, a) => l || a.length === 1).join('\n');
   if (!document.execCommand('insertText', false, v)) { const x = e.target; x.setRangeText(v, x.selectionStart, x.selectionEnd, 'end'); x.dispatchEvent(new Event('input', { bubbles: true })); }
 });
-app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.fix input,#ttl')) e.target.blur(); const g = e.target.closest('.grip'), k = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (g && k) { e.preventDefault(); const id = g.closest('.fix').dataset.id; DAY.items = C.move(DAY.items, id, k); saveDay(tripOf(V.t), DAY); keep(draw); card(id).querySelector('.grip').focus(); } });
+app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.fix input,#ttl')) e.target.blur(); const g = e.target.closest('.grip'), k = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (g && k) { e.preventDefault(); const id = g.closest('.fix').dataset.id; DAY.items = C.settle(C.move(DAY.items, id, k), [id]); saveDay(tripOf(V.t), DAY); keep(draw); card(id).querySelector('.grip').focus(); } });
 app.addEventListener('focusout', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && DAY && DAY.items.find(x => x.id === n); if (i && i.k === 'ev' && !i.name) { i.name = evName(i); delete i.own; e.target.value = i.name; saveDay(tripOf(V.t), DAY); }
   setTimeout(() => { if (V.s === 'day' && !DRAG && !VIEW && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY, 1); keep(draw); } } soon(600); }, 350); });
 const CALM = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.8,.2,1)'; let LAND = null;
 /** Where every card, photo and stretch of words is on the screen. */
 function spots() {
   const m = new Map(); let c = ''; for (const e of app.querySelectorAll('.page>*,.page .pic')) { const r = e.getBoundingClientRect(), x = { e, r };
-    if (e.dataset.p) { x.in = c; m.set('p' + e.dataset.p, x); } else if (e.dataset.id) { c = 'c' + e.dataset.id; m.set(c, x); } else if (e.classList.contains('gap')) { const t = e.querySelector('textarea').value.trim(); x.alt = 'after ' + c; if (t) m.set('t' + t, x); if (!m.has(x.alt)) m.set(x.alt, x); } } return m;
+    if (e.dataset.p) { x.in = c; m.set('p' + e.dataset.p, x); } else if (e.dataset.id) { c = 'c' + e.dataset.id; m.set(c, x); } else if (e.classList.contains('gap')) { const t = e.querySelector('textarea').value.trim(), q = e.querySelector('.mir p').getBoundingClientRect(); x.r = new DOMRect(r.left, q.top - 8, r.width, r.height); x.alt = 'after ' + c; if (t) m.set('t' + t, x); if (!m.has(x.alt)) m.set(x.alt, x); } } return m;
 }
 /** Everything that has a new place glides there from its old one (0.2 s), and what's new fades in. Only what's on the screen. */
 function glide(was) {
@@ -292,7 +296,7 @@ function glide(was) {
   for (const [k, { e, r, in: c }] of now) {
     if (seen.has(e) || !r.width) continue; let o = LAND && LAND.k === k ? LAND : was.get(k); if (o && !o.r.width) o = null; if (!o && k[0] === 't') continue; seen.add(e); const p = par.get(c) || { x: 0, y: 0 };
     if (!o) { if (k[0] === 'c') par.set(k, { x: 0, y: 0, fresh: 1 }); if (k[0] !== 'a' && !p.fresh && on(r)) go(e, [{ opacity: 0, scale: .97 }, { opacity: 1, scale: 1 }], 160); continue; }
-    const x = o.r.left - r.left, y = o.r.top - r.top, dx = x - p.x, dy = y - p.y, z = c ? o.r.width / (r.width || 1) : 1; if (k[0] === 'c') par.set(k, { x, y }); if (!on(r) && !on(o.r)) continue;
+    const x = o.r.left - r.left, y = o.r.top - r.top, dx = x - p.x, dy = y - p.y, z = c || (LAND && LAND.k === k) ? o.r.width / (r.width || 1) : 1; if (k[0] === 'c') par.set(k, { x, y }); if (!on(r) && !on(o.r)) continue;
     if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(z - 1) > .02) { const top = LAND && LAND.k === k; if (top) e.style.zIndex = 2; const a = go(e, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + z + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }]); if (top) a.onfinish = a.oncancel = () => { e.style.zIndex = ''; }; }
     if (k[0] === 'c' && r.height > o.r.height + 1 && !(LAND && LAND.k === k)) go(e, [{ clipPath: 'inset(0 0 ' + (r.height - o.r.height) + 'px 0 round 18px)' }, { clipPath: 'inset(0 0 0 0 round 18px)' }]);
   }
@@ -535,28 +539,38 @@ addEventListener('pointerdown', e => {
 function lineAt(l) { const k = +l.closest('.gap').querySelector('textarea').dataset.k, n = +l.dataset.l; let at = 0; for (let j = 0; j < k; j++) at += DAY.items[j].k === 't' ? C.lines(DAY.items[j].t).length : 1; const r = DAY.items[k].t.split('\n'); return r[n] && r[n].trim() ? at + r.slice(0, n).filter(s => s.trim()).length : -1; }
 function lift() {
   const h = HOLD; if (!h) return; clearTimeout(h.t); HOLD = null; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-  const r = h.w.el.getBoundingClientRect(), page = app.querySelector('.page'), top = page.getBoundingClientRect().top + scrollY, g = h.w.line != null ? document.createElement('div') : h.w.el.cloneNode(true);
-  if (h.w.line != null) { g.className = 'line'; g.textContent = C.flat(DAY.items)[h.w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = g.style.top = 0; if (h.w.photo) g.style.height = r.height + 'px'; document.body.append(g); h.w.el.classList.add('held');
-  const ins = document.createElement('div'); ins.className = 'ins'; page.append(ins); const bin = document.createElement('div'); bin.id = 'bin'; bin.textContent = 'Drop here to remove'; document.body.append(bin);
-  const slots = [], cards = []; let at = 0;
-  DAY.items.forEach((i, k) => { const el = page.children[k], b = el.getBoundingClientRect(), Y = v => v + scrollY - top; if (i.k !== 't') { cards.push({ id: i.id, ph: i.k === 'ph', a: Y(b.top), b: Y(b.bottom), el }); at++; return; }
-    const ps = [...el.querySelectorAll('.mir p')].filter(p => p.textContent.replace(/\u200b/g, '').trim()); if (!ps.length) slots.push({ y: Y((b.top + b.bottom) / 2), at }); ps.forEach(p => { slots.push({ y: Y(p.getBoundingClientRect().top), at }); at++; }); if (ps.length) slots.push({ y: Y(ps[ps.length - 1].getBoundingClientRect().bottom), at }); });
-  const f = C.flat(DAY.items), own = h.w.line != null ? h.w.line : f.findIndex(x => h.w.card ? x.id === h.w.card : x.k === 'ph' && x.ps.length === 1 && x.ps[0].i === h.w.photo);
-  DRAG = { ...h, own, g, ins, bin, page, top, slots, cards, dx: h.x - r.left, dy: h.w.line != null ? 20 : h.y - r.top, cy: h.y, cx: h.x }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
+  const w = h.w, line = w.line != null, page = app.querySelector('.page'), r = w.el.getBoundingClientRect(), top = page.getBoundingClientRect().top + scrollY, Y = v => v + scrollY - top, g = line ? document.createElement('div') : w.el.cloneNode(true), f = C.flat(DAY.items);
+  const own = line ? w.line : f.findIndex(x => w.card ? x.id === w.card : x.k === 'ph' && x.ps.length === 1 && x.ps[0].i === w.photo), stay = !!w.photo; // (a photo's box stays where it is: other boxes can take the photo)
+  // every line and card, top to bottom: where it is, and which place in the day's list it has
+  const v = [], at = [], cards = []; let n = 0; [...page.children].forEach((el, k) => { const i = DAY.items[k], b = el.getBoundingClientRect(); if (i.k !== 't') { cards.push({ id: i.id, ph: i.k === 'ph', a: Y(b.top), b: Y(b.bottom), el }); at[n] = Y(b.top) - 4; v.push({ el, at: n++, item: 1, end: Y(b.bottom) + 4 }); return; }
+    [...el.querySelectorAll('.mir p')].forEach((p, j) => { const q = p.getBoundingClientRect(), t = !!p.textContent.replace(/\u200b/g, '').trim(); if (t) at[n] = Y(q.top) - (j ? 0 : 8); v.push({ el: p, at: n, item: t, end: Y(q.bottom) + 8 }); if (t) n++; }); });
+  at[n] = v.length ? v[v.length - 1].end : 0;
+  if (line) { g.className = 'line'; g.textContent = f[w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = g.style.top = 0; if (w.photo) g.style.height = r.height + 'px'; document.body.append(g);
+  const gone = own >= 0 && !stay ? at[own + 1] - at[own] : 0, slot = document.createElement('div'); slot.className = 'slot'; slot.style.height = (line ? r.height : stay ? 60 : r.height) + 'px'; if (line) slot.style.borderRadius = '9px'; page.classList.add('drag'); w.el.classList.add(stay ? 'held' : 'gone'); page.append(slot);
+  const bin = document.createElement('div'); bin.id = 'bin'; bin.textContent = 'Drop here to remove'; document.body.append(bin);
+  DRAG = { ...h, own, gone, room: gone || 68, pad: line ? 0 : 4, v, at, cards, g, slot, bin, page, top, x0: r.left, dx: h.x - r.left, dy: h.y - r.top + (line ? 8 : 0), grab: h.y - r.top, cy: h.y, cx: h.x, key: null }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
 }
+/** Where it would land, worked out from the page as it was (without the thing you hold), so nothing jitters while the rest makes room. */
 function aim() {
-  const D = DRAG, y = D.cy + scrollY - D.top; D.g.style.transform = 'translate3d(' + (D.cx - D.dx) + 'px,' + (D.cy - D.dy) + 'px,0)'; D.to = null; const over = D.cy <= innerHeight - 78 && D.w.photo && D.cards.find(c => c.ph && y > c.a && y < c.b); D.cards.forEach(c => c.el.classList.toggle('join', c === over && !c.el.contains(D.w.el)));
-  const bin = D.cy > innerHeight - 78; D.bin.classList.toggle('on', bin); if (bin || over) D.ins.classList.remove('on'); if (bin) { D.to = { bin: 1 }; return; }
-  if (over) { D.to = { join: over.id }; return; }
-  const s = D.slots.reduce((a, b) => Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a); D.to = { at: s.at }; D.ins.classList.toggle('on', D.own < 0 || (s.at !== D.own && s.at !== D.own + 1)); D.ins.style.transform = 'translateY(' + s.y + 'px)'; // (no line where it already is)
+  const D = DRAG, y = D.cy + scrollY - D.top, bin = D.cy > innerHeight - 78, off = n => D.gone && n > D.own ? D.gone : 0; D.g.style.translate = (D.w.photo ? D.cx - D.dx : D.x0 + (D.cx - D.x) * .1) + 'px ' + (D.cy - D.dy) + 'px'; // (boxes and lines keep to their column)
+  const over = !bin && D.w.photo ? D.cards.find(c => c.ph && y > c.a && y < c.b) : null; let k = -1;
+  if (!bin && !over) { const ref = D.w.photo ? y : y - D.grab; let best = 1e9; D.at.forEach((a, n) => { if (D.gone && n === D.own + 1) return; const q = Math.abs(a - off(n) - ref); if (q < best) { best = q; k = n; } }); }
+  const same = D.own >= 0 && (k === D.own || k === D.own + 1); D.to = bin ? { bin: 1 } : over ? { join: over.id, same: over.el.contains(D.w.el) } : { at: k, same };
+  const key = bin ? 'bin' : over ? over.id : k; if (key === D.key) return; D.key = key; const open = k >= 0 && !(same && !D.gone);
+  D.bin.classList.toggle('on', bin); D.cards.forEach(c => c.el.classList.toggle('join', c === over && !D.to.same)); D.slot.classList.toggle('on', open); if (open) D.slot.style.transform = 'translateY(' + (D.at[k] - off(k) + D.pad) + 'px)';
+  for (const x of D.v) { if (D.gone && x.item && x.at === D.own) continue; const s = (D.gone && x.at > D.own ? -D.gone : 0) + (open && (x.at > k || (x.at === k && x.item)) ? D.room : 0); x.el.style.transform = s ? 'translateY(' + s + 'px)' : ''; }
 }
 /** Near the top or bottom of the screen the page scrolls along. */
 function roll() { const D = DRAG; if (!D) return; const y = D.cy, b = innerHeight - 78, v = y < 120 ? (y - 120) / 9 : y > b - 90 && y < b ? (y - b + 90) / 9 : 0; if (v) { scrollBy(0, v); aim(); } D.raf = requestAnimationFrame(roll); }
 function put(go) {
-  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(); D.g.remove(); D.ins.remove(); D.bin.remove(); D.w.el.classList.remove('held'); D.cards.forEach(c => c.el.classList.remove('join')); const w = D.w, o = D.to; if (!go || !o) { if (!CALM.matches && w.line == null) { const r = w.el.getBoundingClientRect(); w.el.animate([{ transform: 'translate(' + (from.left - r.left) + 'px,' + (from.top - r.top) + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE }); } return; }
+  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(), w = D.w, o = D.to; D.g.remove(); D.bin.remove();
+  if (!go || !o || o.same) { // back to where it was
+    D.v.forEach(x => { x.el.style.transform = ''; }); D.cards.forEach(c => c.el.classList.remove('join')); D.slot.remove(); w.el.classList.remove('held', 'gone'); setTimeout(() => D.page.classList.remove('drag'), CALM.matches ? 0 : 190);
+    if (!CALM.matches && w.line == null) { const r = w.el.getBoundingClientRect(); w.el.animate([{ transform: 'translate(' + (from.left - r.left) + 'px,' + (from.top - r.top) + 'px) scale(' + from.width / r.width + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 200, easing: EASE }); } if (WAIT) refresh(); return;
+  }
   if (o.bin) return w.photo ? cutPhoto(w.photo) : w.card ? cutCard(w.card) : cutLine(w.line);
-  const t = tripOf(V.t); let id = w.card; if (w.photo) { id = 'ph' + uid(); DAY.items = C.movePhoto(DAY.items, w.photo, o, id); id = (C.groupOf(DAY.items, w.photo) || {}).id; } else DAY.items = C.moveTo(DAY.items, w.line != null ? w.line : C.flat(DAY.items).findIndex(x => x.id === id), o.at);
-  if (w.card) LAND = { k: 'c' + w.card, r: from }; else if (w.photo) LAND = { k: 'p' + w.photo, r: from }; saveDay(t, DAY); keep(draw); const c = id && card(id); if (c) c.classList.add('land');
+  const t = tripOf(V.t); let id = w.card; const src = w.photo && (C.groupOf(DAY.items, w.photo) || {}).id; if (w.photo) { id = 'ph' + uid(); DAY.items = C.movePhoto(DAY.items, w.photo, o, id); id = (C.groupOf(DAY.items, w.photo) || {}).id; } else DAY.items = C.moveTo(DAY.items, w.line != null ? w.line : D.own, o.at);
+  C.settle(DAY.items, [id, src].filter(Boolean)); if (w.card) LAND = { k: 'c' + w.card, r: from }; else if (w.photo) LAND = { k: 'p' + w.photo, r: from }; saveDay(t, DAY); keep(draw); const c = id && card(id); if (c) c.classList.add('land');
 }
 addEventListener('pointermove', e => { if (DRAG && e.pointerId === DRAG.id) { DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else if (HOLD && e.pointerId === HOLD.id && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > (HOLD.now ? 3 : 9)) { if (HOLD.now) { lift(); DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else { clearTimeout(HOLD.t); HOLD = null; } } });
 const endHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD = null; } };
@@ -638,8 +652,9 @@ const act = {
   calset: calSheet, never(b) { const n = C.fold(b.dataset.n).trim(); if (!SET.never.includes(n)) SET.never.push(n); saveSet(); if (dlg.open) dlg.close(); else if (V.s === 'day' && !typing()) { WAIT = false; keep(draw); } toast('It won’t fill in again. To undo: ⋯, What fills in from your calendar.', 0, 5000); }, allow(b) { SET.never = SET.never.filter(x => x !== b.dataset.n); saveSet(); calSheet(); },
   allday() { sheet('<h3>All-day events</h3><div class="list">' + DAY.all.map(n => row('never', 'Never show “' + esc(n) + '”', 'red', ' data-n="' + esc(n) + '"')).join('') + row('calset', 'What fills in from your calendar') + '</div>'); },
   place() { sheet('<h3>Where were you?</h3><label class="field">Place<input id="pl" autocomplete="off" value="' + esc(C.placeLine(DAY)) + '"></label><div class="acts"><button class="btn main" data-a="setplace">Save</button></div>'); },
+  sort() { const was = JSON.stringify(DAY.items); dlg.close(); DAY.items.forEach(i => { delete i.mv; }); DAY.items = C.order(DAY.items); changed(tripOf(V.t), DAY); undoable('In time order.', d => { d.items = JSON.parse(was); }); },
   setplace() { DAY.place = $('pl').value.trim(); if (!DAY.place) delete DAY.here; saveDay(tripOf(V.t), DAY); dlg.close(); keep(draw); },
-  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + row('place', 'Change the place') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + (KEY ? row('calset', 'What fills in from your calendar') : '') + '</div>'); },
+  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + row('place', 'Change the place') + (DAY.items.some(i => i.mv) ? row('sort', 'Put everything in time order') : '') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + (KEY ? row('calset', 'What fills in from your calendar') : '') + '</div>'); },
   tripmenu() { const t = tripOf(V.t); armed = 0; sheet('<h3>' + esc(t.name) + '</h3><label class="field">Name<input id="rn" autocomplete="off" value="' + esc(t.name) + '"></label><label class="field">First day<input id="rs" type="date" value="' + t.start + '"></label><div class="acts"><button class="btn main" data-a="edit">Save</button></div><div class="list">' + photoBtn('row', 'Add photos and videos to every day').replace(I.photo, '') + row('paste', 'Paste from Notes') + row('done', t.done ? 'The trip isn’t over' : 'The trip is over') + row('kill', 'Delete the trip', 'red') + '</div>'); },
   edit() { const t = tripOf(V.t); t.name = $('rn').value.trim() || t.name; t.start = $('rs').value || t.start; saveTrip(t); dlg.close(); draw(); },
   done() { const t = tripOf(V.t); t.done = !t.done; saveTrip(t); dlg.close(); draw(); },
