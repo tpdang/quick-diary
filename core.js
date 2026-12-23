@@ -132,14 +132,15 @@
     }
     return out;
   }
-  /** Adds photos to a day. Ones already there keep their place; new ones close in time to a group join it. Each gets its id (p.i). Returns how many are new. */
+  const r4 = x => Math.round(x * 1e4) / 1e4; // (11 m: plenty for a pin)
+  /** Adds photos to a day, each with its own spot (la, lo) if it says. Picked again, now with a place, one already there gets it too. Ones already there keep their place; new ones close in time to a group join it. Each gets its id (p.i). Returns how many are new. */
   function addPhotos(day, photos, uid) {
     const had = day.items.filter(x => x.k === 'ph').flatMap(x => x.ps), used = new Set(), now = new Set(), fresh = [];
-    const same = f => { for (const p of photos) if (!p.i) { const q = had.find(h => h.s === p.s && !used.has(h) && f(h, p)); if (q) { used.add(q); p.i = q.i; if (p.z) q.z = p.z; } } };
+    const same = f => { for (const p of photos) if (!p.i) { const q = had.find(h => h.s === p.s && !used.has(h) && f(h, p)); if (q) { used.add(q); p.i = q.i; if (p.z) q.z = p.z; if (p.lat != null && q.la == null) { q.la = r4(p.lat); q.lo = r4(p.lon); const g = groupOf(day.items, q.i); if (g.lat == null) { g.lat = p.lat; g.lon = p.lon; } } } } };
     same((h, p) => h.z && h.z === p.z); same(() => true);
     for (const p of photos) if (!p.i) { p.i = 'p' + uid(); fresh.push(p); }
     for (const g of groups(fresh)) {
-      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null), ps = g.map(p => p.v ? { i: p.i, s: p.s, z: p.z || 0, v: p.v } : { i: p.i, s: p.s, z: p.z || 0 });
+      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null), ps = g.map(p => { const o = { i: p.i, s: p.s, z: p.z || 0 }; if (p.v) o.v = p.v; if (p.lat != null) { o.la = r4(p.lat); o.lo = r4(p.lon); } return o; });
       const near = day.items.find(x => x.k === 'ph' && m <= x.e + GAP && e >= x.m - GAP &&
         !(spot && x.lat != null && km(spot.lat, spot.lon, x.lat, x.lon) > 1.5));
       if (near) { near.ps.push(...ps); fit(near); if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; } }
@@ -214,7 +215,7 @@
 
   // ---------- places, offline (app/places.txt: towns of 5,000 people and up, from GeoNames, sorted by latitude) ----------
   function readPlaces(text) {
-    return text.split('\n').map(l => { const f = l.split('\t'); return { name: f[0], cc: f[1], st: f[2], lat: +f[3], lon: +f[4] }; });
+    return text.split('\n').map(l => { const f = l.split('\t'); return { name: f[0], cc: f[1], st: f[2], lat: +f[3], lon: +f[4] }; }).filter(p => p.name);
   }
   function nearest(list, lat, lon) {
     let lo = 0, hi = list.length, best = null, bd = 1e9;
@@ -315,6 +316,19 @@
       out.push({ name: new TextDecoder().decode(new Uint8Array(d.buffer, d.byteOffset + p + 46, nl)), get: async () => { const b = new Uint8Array(await blob.slice(a, a + len).arrayBuffer()); if (b.length !== len || crc(b) !== sum) throw new Error('Part of the file is damaged.'); return b; } }); p += 46 + nl + skip; }
     return out;
   }
+  /**
+   * A day with hundreds of photos, small enough for one cell of the online copy: each box's photos as one short line of text (pz) instead of a list.
+   * Only days that need it; unpack gives back exactly the same day.
+   */
+  const PACK = 45000, b36 = n => n == null ? '' : Math.round(n).toString(36), n36 = s => s === '' || s == null ? null : parseInt(s, 36);
+  function pack(d) {
+    if (JSON.stringify(d).length <= PACK) return d;
+    return Object.assign({}, d, { items: d.items.map(g => { if (g.k !== 'ph' || g.ps.some(p => /[,;]/.test(p.i) || Object.keys(p).some(k => !['i', 's', 'z', 'v', 'la', 'lo'].includes(k)))) return g; const o = Object.assign({}, g, { pz: g.ps.map(p => [p.i, b36(p.s), b36(p.z), p.la == null ? '' : b36(p.la * 1e4), p.lo == null ? '' : b36(p.lo * 1e4), p.v == null ? '' : b36(p.v * 10)].join(',').replace(/,+$/, '')).join(';') }); delete o.ps; return o; }) });
+  }
+  function unpack(d) {
+    if (!d || !Array.isArray(d.items) || !d.items.some(g => g.pz != null)) return d;
+    return Object.assign({}, d, { items: d.items.map(g => { if (g.pz == null) return g; const o = Object.assign({}, g, { ps: g.pz.split(';').map(x => { const f = x.split(','), p = { i: f[0], s: n36(f[1]) }, z = n36(f[2]), la = n36(f[3]), lo = n36(f[4]), v = n36(f[5]); if (z != null) p.z = z; if (v != null) p.v = v / 10; if (la != null) p.la = la / 1e4; if (lo != null) p.lo = lo / 1e4; return p; }) }); delete o.pz; return o; }) });
+  }
   /** Changed on two devices: the one written last wins, day by day. */
   const newer = (a, b) => !a ? b : !b ? a : (b.up || 0) > (a.up || 0) ? b : a;
 
@@ -328,6 +342,8 @@
     out.items = tidy(out.items.filter(i => i.k !== 'ev' || !(l.hide || []).includes(i.id)));
     const had = new Set(out.items.filter(i => i.k === 't').flatMap(i => lines(i.t))), key = p => p.z ? p.s + ':' + p.z : p.i, ps = new Set(out.items.filter(i => i.k === 'ph').flatMap(i => i.ps.flatMap(p => [p.i, key(p)])));
     if (l.title && l.title !== out.title) { if (!out.title) out.title = l.title; else if (!had.has(l.title)) extra.push(l.title); }
+    const spots = new Map(); for (const i of upgrade(copy(l.items || []))) { if (i.lat != null) spots.set(i.id, i); if (i.k === 'ph') i.ps.forEach(p => { if (p.la != null) spots.set(p.i, p); }); }
+    for (const i of out.items) { const g = spots.get(i.id); if (g && i.lat == null) { i.lat = g.lat; i.lon = g.lon; if (g.pl && !i.pl) i.pl = g.pl; } if (i.k === 'ph') i.ps.forEach(p => { const q = spots.get(p.i); if (q && p.la == null) { p.la = q.la; p.lo = q.lo; } }); } // (places filled in on only one of them)
     for (const i of upgrade(copy(l.items || []))) {
       if (i.k === 't') lines(i.t).forEach(x => { if (!had.has(x)) { had.add(x); extra.push(x); } });
       else if (i.k === 'ph') { i.ps = i.ps.filter(p => !ps.has(p.i) && !ps.has(key(p))); if (!i.ps.length) continue; const g = out.items.find(x => x.id === i.id); if (g) { g.ps.push(...i.ps); fit(g); } else out.items = insert(out.items, fit(i)); }
@@ -339,6 +355,6 @@
   }
 
   const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count, highlights,
-    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge };
+    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge, pack, unpack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);

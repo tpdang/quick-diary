@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="QuickDiary">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="icon5-180.png"><link rel="icon" href="icon5-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon5-180.png"><link rel="icon" href="icon5-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="map.css">
 <style>
 :root{color-scheme:light dark;--page:#fff;--group:#f2f2f7;--card:#fff;--fill:#f1f1f5;--text:#0b0b0c;--sec:#66666c;--ter:#85858b;--sep:#dcdce1;--acc:#0a63c9;--on:#fff;--glass:rgba(250,250,252,.78);--red:#c9251c}
 @media (prefers-color-scheme:dark){:root{--page:#000;--group:#000;--card:#1c1c1e;--fill:#1a1a1c;--text:#f4f4f6;--sec:#a5a5ac;--ter:#7f7f86;--sep:#333338;--acc:#8fc6fc;--on:#062440;--glass:rgba(34,34,37,.78);--red:#ff6961}}
@@ -55,7 +55,7 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .fix{position:relative;background:var(--fill);border-radius:18px;padding:10px 12px 12px;margin:4px 0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .fix.ev{padding-bottom:10px}.top{display:flex;align-items:center;gap:10px}.top>div{flex:1;min-width:0}
 .fix input,.fix b{display:block;width:100%;border:0;background:none;padding:0;margin:0;font-size:17px;line-height:1.35;font-weight:600;border-radius:0;-webkit-appearance:none;-webkit-user-select:text;user-select:text;text-overflow:ellipsis;overflow-wrap:break-word}
-.fix input::placeholder{font-weight:400}.fix small{display:block;color:var(--sec);font-size:14px;line-height:1.4}.fix small a{color:var(--acc);text-decoration:none;padding:6px 0}
+.fix input::placeholder{font-weight:400}.fix small{display:block;color:var(--sec);font-size:14px;line-height:1.4}.fix small a{color:var(--acc);text-decoration:none;padding:6px 0;cursor:pointer}
 .grip,.fix .cut{flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--ter)}.grip{touch-action:none;cursor:grab;margin-right:-6px}.fix .cut{margin-right:-12px}
 .strip2{display:flex;gap:6px;margin:8px -12px 0;padding:0 12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:12px}.strip2::-webkit-scrollbar{display:none}
 .pic{position:relative;flex:none;width:calc((100% - 12px)/3);max-width:150px;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sep);scroll-snap-align:start;color:var(--ter)}
@@ -122,11 +122,11 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 @media print{nav,.acts,#toast{display:none}#app{padding:0;max-width:none}}
 </style></head><body>
-<nav><div id="nav"></div></nav><main id="app"></main><dialog id="dlg"><div id="sheet"></div></dialog><div id="view" role="dialog" aria-label="Photo" hidden></div><div id="toast" role="status"></div>
-<script src="core.js"></script>
+<nav><div id="nav"></div></nav><main id="app"></main><div id="map" hidden></div><dialog id="dlg"><div id="sheet"></div></dialog><div id="view" role="dialog" aria-label="Photo" hidden></div><div id="toast" role="status"></div>
+<script src="core.js"></script><script src="story.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.7.1';
+const VERSION = 'v0.8.0';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -162,7 +162,8 @@ const saveDay = (t, d, auto) => { if (!auto) d.up = Date.now(); store.set('d:' +
 const live = (t, y) => V.s === 'day' && V.t === t.id && DAY && DAY.y === y ? DAY : getDay(t, y); // (the day as it is now, after waiting for something)
 const daysOf = t => { const p = 'qd-d:' + t.id + ':', o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(p)) o.push(getDay(t, k.slice(p.length))); } return o.sort((a, b) => a.y < b.y ? -1 : 1); };
 const filled = d => C.hasWords(d) || d.items.some(i => i.k !== 't');
-const active = t => t && !t.done && t.start <= C.today();
+/** On now: begun, not marked as over, and not a trip from long ago (more than 45 days since it began and nothing in the last 30). */
+const active = t => !!t && !t.done && t.start <= C.today() && (C.daysBetween(t.start, C.today()) < 45 || daysOf(t).some(d => d.y > C.addDays(C.today(), -30) && filled(d)));
 /** The days to show: from the first one to today (while the trip is on) or to the last one with anything in it. */
 function span(t) { const w = daysOf(t).filter(filled), end = [active(t) ? C.today() : t.start, w.length ? w[w.length - 1].y : ''].sort().pop(), o = []; for (let y = t.start; y <= end && o.length < 400; y = C.addDays(y, 1)) o.push(y); return o; }
 const dayNo = (t, y) => 'Day ' + (C.daysBetween(t.start, y) + 1);
@@ -173,7 +174,7 @@ const pGet = k => idb('readonly', s => s.get(k)).catch(() => null), WROTE = new 
 const PIC = new Map(), FRESH = new Map(); // small pictures already looked up (photo id -> address), and photos just picked, until they're kept
 const small = async p => await pGet('t:' + p.i) || (p.o != null ? ((await pGet(p.i.replace(/-\d+$/, ''))) || [])[p.o] : '') || '';
 /** Pictures no day has any more (removed photos, deleted trips) go the next time the app opens, never while Undo could still want them. */
-let ATOPEN = null; const inUse = () => { const used = new Set(); TRIPS.forEach(t => daysOf(t).forEach(d => d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => { used.add('t:' + p.i); used.add('f:' + p.i); used.add('m:' + p.i); used.add(p.i.replace(/-\d+$/, '')); }); }))); return used; };
+let ATOPEN = null; const inUse = () => { const used = new Set(); TRIPS.forEach(t => daysOf(t).forEach(d => d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => { used.add('s:' + t.id); used.add('t:' + p.i); used.add('f:' + p.i); used.add('m:' + p.i); used.add(p.i.replace(/-\d+$/, '')); }); }))); return used; };
 async function sweep() {
   if (!TRIPS.length) return; // (an empty copy cleans up nothing)
   try { const ks = await idb('readonly', s => s.getAllKeys()), now = inUse(), gone = ks.filter(k => !now.has(k) && !ATOPEN.has(k) && !WROTE.has(k)); if (gone.length) await idb('readwrite', s => { gone.forEach(k => s.delete(k)); });
@@ -188,10 +189,24 @@ function leave() { if (V.s === 'day' && DAY && tripOf(V.t)) trimDay(); }
 const nav = (l, r) => { $('nav').innerHTML = (l || '<i></i>') + (r ? '<div class="glass">' + r + '</div>' : ''); };
 const B = (a, i, n) => '<button data-a="' + a + '" aria-label="' + n + '">' + i + '</button>', back = n => '<div class="glass">' + B('back', I.back, n) + '</div>';
 function draw() {
-  document.body.className = V.s === 'day' || V.s === 'read' ? '' : 'g';
+  document.body.className = V.s === 'map' ? 'm' : V.s === 'day' || V.s === 'read' ? '' : 'g'; if (V.s !== 'map' && MAP) MAP.hide();
   const t = V.t && tripOf(V.t); if (V.t && (!t || t.del)) V = { s: 'home' };
-  ({ home: drawHome, trip: drawTrip, day: drawDay, read: drawRead, find: drawFind })[V.s](t);
+  ({ home: drawHome, trip: drawTrip, day: drawDay, read: drawRead, find: drawFind, map: drawMap })[V.s](t);
 }
+/** The map (map.js) comes in the first time it's wanted, and is ready beforehand once a trip is open. */
+let MAP = null, MAPS = null; const mapJs = () => MAPS || (MAPS = import('./map.js').then(m => MAP = m).catch(e => { MAPS = null; throw e; }));
+function drawMap(t) {
+  app.innerHTML = ''; nav(V.pick ? '<div class="glass">' + B('back', I.cut, 'Close') + '</div>' : back(t.name), V.pick ? '' : B('mapmenu', I.more, 'Map options'));
+  if (MAP) return MAP.show(t); const at = V; $('map').hidden = false; mapJs().then(m => { if (V === at || (V.s === 'map' && V.t === t.id)) m.show(t); }, () => { if (V.s !== 'map') return; toast('The map needs a signal the first time.', 0, 5000); act.back(); });
+}
+/** The trip page's way into the map: a picture of the real one, kept from the last time something moved; before that a plain line. */
+function mapTile(t) {
+  const l = daysOf(t).flatMap(d => d.items.filter(i => i.lat != null).map(i => Story.merc([i.lon, i.lat]))); if (!l.length) return ''; const u = TILE.t === t.id ? TILE.u : '', x = l.map(p => p[0]), y = l.map(p => p[1]), a = Math.min(...x), b = Math.min(...y), k = Math.max((Math.max(...x) - a) / 200, (Math.max(...y) - b) / 90, 1e-7), P = l.map(p => [(p[0] - a) / k + 180 - (Math.max(...x) - a) / k / 2, (p[1] - b) / k + 100 - (Math.max(...y) - b) / k / 2].map(n => n.toFixed(1)).join(' '));
+  return '<button class="mtile" data-a="map">' + (u ? '<img alt="" src="' + u + '">' : '<svg class="w" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#8fc6fc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M' + P.join('L') + '"/></svg>') + '<span>' + I.pin + 'Map</span></button>';
+}
+let TILE = {}, TT = 0;
+async function mapPic(t) { const r = await pGet('s:' + t.id); if (!r || !r.b) return; if (TILE.u && TILE.h === r.h && TILE.t === t.id) return; if (TILE.u) URL.revokeObjectURL(TILE.u); TILE = { t: t.id, h: r.h, u: URL.createObjectURL(new Blob([r.b], { type: 'image/jpeg' })) }; const e = V.s === 'trip' && V.t === t.id && app.querySelector('.mtile'); if (!e) return; const i = new Image(); i.alt = ''; i.src = TILE.u; try { await i.decode(); } catch (x) { return; } if (e.isConnected) e.firstChild.replaceWith(i); }
+function mapSoon(t) { mapPic(t); clearTimeout(TT); TT = setTimeout(() => mapJs().then(m => { if (V.s === 'trip' && V.t === t.id && !VIEW && !DRAG && app.querySelector('.mtile')) m.preview(t, () => mapPic(t)); }, () => {}), 700); }
 function drawHome() {
   const l = trips(); nav('', (l.length ? B('find', I.find, 'Search') : '') + B('settings', I.more, 'Settings'));
   app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + ' <small class="ver">' + VERSION + '</small></h1>' + (l.length ? '<div class="list">' + l.map(t => { const n = daysOf(t).filter(C.hasWords).length;
@@ -201,12 +216,12 @@ function drawHome() {
     '<div class="acts"><button class="btn main" data-a="new">New trip</button><button class="btn" data-a="paste">Paste from Notes</button>' + (l.length ? '' : '<label class="btn">Load a backup<input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label>') + '</div>' + (KEY ? '<p class="note net">' + netLine() + '</p>' : '');
 }
 function drawTrip(t) {
-  const ys = span(t), on = active(t);
+  const ys = span(t), on = active(t), tile = mapTile(t);
   app.innerHTML = '<h1>' + esc(t.name) + '</h1><p class="sub">' + C.fmtDay(ys[0]) + (ys.length > 1 ? ' to ' + (on ? 'today' : C.fmtDay(ys[ys.length - 1])) : '') + ' · ' + ys.length + (ys.length === 1 ? ' day' : ' days') + '</p>' +
-    '<div class="acts">' + (on ? '<button class="btn main" data-a="write">Write today</button>' : '') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' +
+    '<div class="acts">' + (on ? '<button class="btn main" data-a="write">Write today</button>' : ys.length < 2 && !filled(getDay(t, ys[0])) ? photoBtn('btn main', 'Add photos') : '') + '' + (tile ? '' : '<button class="btn" data-a="map">Map</button>') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' + tile +
     '<div class="days' + (DAYS === 'small' ? ' s' : '') + '">' + ys.map(y => { const d = getDay(t, y), w = d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t)), where = [d.title ? C.fmtDay(y) : '', C.placeLine(d)].filter(Boolean).join(' · ');
       return '<button class="dc" data-a="day" data-y="' + y + '">' + collage(d) + '<span class="dt"><span class="num">Day<b>' + (C.daysBetween(t.start, y) + 1) + '</b></span><span><b>' + esc(d.title || C.fmtDay(y, true)) + '</b>' + (where ? '<small class="d">' + esc(where) + '</small>' : '') + '<small class="w">' + esc(w.length ? w.join(' · ') : 'Nothing written yet') + '</small></span></span></button>'; }).join('') + '</div><p class="note net">' + netLine() + '</p>';
-  nav(back('All trips'), (app.querySelector('.days .pic') ? B('daysize', DAYS === 'small' ? I.grow : I.shrink, DAYS === 'small' ? 'Large pictures' : 'Small pictures') : '') + B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options')); thumbs(); sharpen();
+  nav(back('All trips'), (app.querySelector('.days .pic') ? B('daysize', DAYS === 'small' ? I.grow : I.shrink, DAYS === 'small' ? 'Large pictures' : 'Small pictures') : '') + B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options')); thumbs(); sharpen(); mapSoon(t);
 }
 /** A trip's days with large pictures or small ones ('small'): kept on this device. LAST: the day you were just on. */
 let DAYS = store.get('days', 'large'), LAST = '';
@@ -228,7 +243,7 @@ function sharpen() {
 /** Back on the trip, the day you came from is in sight. */
 function toLast() { if (V.s !== 'trip') return; const e = LAST && app.querySelector('.dc[data-y="' + LAST + '"]'), r = e && e.getBoundingClientRect(); LAST = ''; if (r && (r.top < 90 || r.bottom > innerHeight - 20)) e.scrollIntoView({ block: 'center', behavior: 'instant' }); }
 function metaLine(d) { return [esc(C.fmtDay(d.y)), esc(C.placeLine(d)), d.wx ? '<i>' + C.wxLine(d.wx) + '</i>' : ''].filter(Boolean).join(' · '); }
-const mapUrl = i => { const q = i.k === 'ph' ? (i.lat != null ? i.lat + ',' + i.lon : '') : i.loc; return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
+const mapUrl = i => { const q = i.k === 'ph' ? '' : i.loc; return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
 /** Which photo cards are shrunk: all or none, and the ones switched the other way. Kept on this device. */
 let SMALL = store.get('small', { all: false, ex: [] }); const isSmall = id => SMALL.all !== SMALL.ex.includes(id), anyBig = () => DAY.items.some(i => i.k === 'ph' && !isSmall(i.id));
 const foldBtn = () => '<button data-a="foldall" data-keep aria-label="' + (anyBig() ? 'Shrink all photos' : 'Show all photos') + '">' + (anyBig() ? I.shrink : I.grow) + '</button>';
@@ -242,7 +257,7 @@ function fixHtml(i, ed) {
   const ph = i.k === 'ph', u = mapUrl(i), nm = ph ? i.name || i.pl : i.name, when = C.fmtRange(i.m, ph ? i.e : null);
   return '<div class="fix ' + i.k + (ph && i.ps.length > 3 ? ' many' : '') + (ph && ed && isSmall(i.id) ? ' small' : '') + '" data-id="' + esc(i.id) + '"><div class="top">' + (ph ? '' : '<i style="color:var(--acc)">' + I.cal + '</i>') + '<div>' +
     (ed ? '<input data-nm="' + esc(i.id) + '" value="' + esc(nm) + '" placeholder="' + (ph ? 'Place' : 'Name') + '" aria-label="' + (ph ? 'Place' : 'Event name') + '" autocomplete="off" enterkeyhint="done">' : nm ? '<b>' + esc(nm) + '</b>' : '') +
-    '<small>' + when + (ph ? '<span class="ct"> · ' + C.count(i.ps) + '</span>' : '') + (u ? '<span class="dot"> · </span><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (ph ? 'Map' : esc(i.loc.split(',')[0])) + '</a>' : '') + '</small></div>' +
+    '<small>' + when + (ph ? '<span class="ct"> · ' + C.count(i.ps) + '</span>' : '') + (ph && i.lat != null ? '<span class="dot"> · </span><a role="button" tabindex="0" data-a="mapat">Map</a>' : u ? '<span class="dot"> · </span><a target="_blank" rel="noopener" href="' + esc(u) + '">' + esc(i.loc.split(',')[0]) + '</a>' : '') + '</small></div>' +
     (ed ? (ph ? '<button class="fold" data-a="fold" data-keep aria-expanded="' + !isSmall(i.id) + '" aria-label="Photos of ' + esc(C.label(i)) + '">' + I.down + '</button>' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
     (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="' + (p.v ? 'Video, ' + C.fmtLen(p.v) + ', ' : 'Photo ') + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + (PIC.has(p.i) ? '<img alt="" decoding="async" src="' + PIC.get(p.i) + '">' : '') + '</button>' + (p.v ? '<span class="len">' + I.play + C.fmtLen(p.v) + '</span>' : '') + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this ' + (p.v ? 'video' : 'photo') + '"><i>' + I.x + '</i></button>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
 }
@@ -377,10 +392,10 @@ const PICS = `onmessage = async e => { const { n, f } = e.data; try { const b = 
   const put = async (w, h, q, x, y, a, c) => { const o = new OffscreenCanvas(w, h), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, x, y, a, c); return o.convertToBlob({ type: 'image/jpeg', quality: q }); };
   const w = Math.round(W * k), h = Math.round(H * k), tiny = await put(320, 320, .76, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s), full = await (await put(w, h, .82, 0, 0, w, h)).arrayBuffer(); b.close();
   postMessage({ n, W, H, full, tiny: new FileReaderSync().readAsDataURL(tiny) }, [full]); } catch (x) { postMessage({ n }); } }`;
-let WK = null, WN = 0; const JOBS = new Map();
+let WK = null, WN = 0; const JOBS = new Map(); // (WK: two of them, so hundreds of photos take half as long; 0: this browser can't)
 function away(f) {
-  if (WK === null) try { WK = new Worker(URL.createObjectURL(new Blob([PICS], { type: 'text/javascript' }))); WK.onmessage = e => { const j = JOBS.get(e.data.n); if (j) j(e.data.tiny ? e.data : null); }; WK.onerror = () => { WK = 0; JOBS.forEach(j => j(null)); }; } catch (e) { WK = 0; }
-  return WK ? new Promise(ok => { const n = ++WN, t = setTimeout(() => end(null), 2e4), end = r => { clearTimeout(t); JOBS.delete(n); ok(r); }; JOBS.set(n, end); WK.postMessage({ n, f }); }) : null;
+  if (WK === null) try { const u = URL.createObjectURL(new Blob([PICS], { type: 'text/javascript' })); WK = [0, 1].map(() => { const w = new Worker(u); w.onmessage = e => { const j = JOBS.get(e.data.n); if (j) j(e.data.tiny ? e.data : null); }; w.onerror = () => { WK = 0; JOBS.forEach(j => j(null)); }; return w; }); } catch (e) { WK = 0; }
+  return WK ? new Promise(ok => { const n = ++WN, t = setTimeout(() => end(null), 2e4), end = r => { clearTimeout(t); JOBS.delete(n); ok(r); }; JOBS.set(n, end); WK[n % 2].postMessage({ n, f }); }) : null;
 }
 const load = (i, u) => new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = () => no(new Error('not a picture')); i.src = u; });
 /** turn: how the phone was held (Exif). Only a plain sideways turn is trusted to the worker, and checked; the rest is done here on the page. */
@@ -417,25 +432,31 @@ const about = async f => C.isVideo(f) ? C.movie((a, b) => bytes(f, a, b), f.size
 let KEEPING = Promise.resolve(); // (done when everything picked so far is saved: a backup waits for it)
 function photos(files) { const p = addPics(files); KEEPING = Promise.all([KEEPING, p.catch(() => {})]); return p; }
 async function addPics(files) {
-  const t = tripOf(V.t), byDay = {}; let none = 0, out = 0, noPlace = 0, bad = 0; if (!t || !files.length) return; const slow = setTimeout(() => toast('Reading ' + files.length + ' photos', 1), 500);
-  const got = await Promise.all(files.map(async f => ({ f, x: await about(f).catch(() => null) })));
+  const t = tripOf(V.t), byDay = {}; let none = 0, out = 0, noPlace = 0, bad = 0; if (!t || !files.length) return; const got = [], many = files.length > 24; let show = 0; const slow = setTimeout(() => { show = 1; toast('Reading ' + files.length + ' photos', 1); }, 500);
+  for (let k = 0; k < files.length; k += 16) { got.push(...await Promise.all(files.slice(k, k + 16).map(async f => ({ f, x: await about(f).catch(() => null) })))); if (show && many) toast('Reading ' + got.length + ' of ' + files.length, 1); } // (a few at a time: hundreds at once would fill the phone's memory)
   for (const { f, x: q } of got) {
     const x = q || (!C.isVideo(f) && f.size > 262144 ? C.exif(await bytes(f, 0, f.size)) : null); if (!x) { none++; continue; }
-    const p = C.place(x.date, Math.floor(x.sec / 60)), s = p.m * 60 + x.sec % 60; if (p.y < t.start || p.y > (active(t) ? C.today() : C.addDays(span(t).pop(), t.done ? 0 : 30))) { out++; continue; }
+    const p = C.place(x.date, Math.floor(x.sec / 60)), s = p.m * 60 + x.sec % 60; if (p.y < t.start || p.y > (active(t) ? C.today() : C.addDays(span(t).pop(), t.done ? 0 : 60))) { out++; continue; }
     if (x.lat == null) noPlace++; const o = { s, lat: x.lat, lon: x.lon, z: f.size, f, turn: x.turn }; if (C.isVideo(f)) o.v = x.len || 1; (byDay[p.y] = byDay[p.y] || []).push(o);
   }
   clearTimeout(slow); const all = Object.values(byDay).flat(), had = new Set(); let put = [];
   for (const y in byDay) { const d = live(t, y); d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => had.add(p.i)); }); C.addPhotos(d, byDay[y], uid); saveDay(t, d); }
-  put = all.filter(p => !had.has(p.i)); all.forEach(p => { FRESH.set(p.i, p.f); if (!p.v && !PIC.has(p.i)) PIC.set(p.i, URL.createObjectURL(p.f)); });
+  put = all.filter(p => !had.has(p.i)); all.forEach(p => FRESH.set(p.i, p.f));
+  // the ones you see first are done first: this day's, then each day's best. Only those are shown from the full-size file (hundreds of those would be too much for a phone); the rest come in as their small copies are made
+  const first = new Set([...(V.s === 'day' && byDay[V.y] ? byDay[V.y].slice(0, 16).map(p => p.i) : []), ...Object.keys(byDay).flatMap(y => C.highlights(live(t, y), 5).map(p => p.i))]), line = [...all.filter(p => first.has(p.i)), ...all.filter(p => !first.has(p.i))]; line.slice(0, 24).forEach(p => { if (!p.v && !PIC.has(p.i)) PIC.set(p.i, URL.createObjectURL(p.f)); });
   if (dlg.open) dlg.close(); if (V.s !== 'home' && V.s !== 'find') keep(draw);
   const nd = Object.keys(byDay).length, was = all.length - put.length;
-  toast([put.length ? C.count(put) + ' filled in' + (nd > 1 ? ' over ' + nd + ' days' : '') + '.' : '', was ? was + (was === 1 ? ' was' : ' were') + ' already in, now full size.' : '', out ? out + ' from outside this trip.' : '', none ? none + ' had no date.' : '',
+  toast([put.length ? C.count(put) + ' filled in' + (nd > 1 ? ' over ' + nd + ' days' : '') + '.' : '', was ? was + (was === 1 ? ' was' : ' were') + ' already in, now ' + (all.some(p => p.lat != null) ? 'full size and on the map.' : 'full size.') : '', out ? out + ' from outside this trip.' : '', none ? none + ' had no date.' : '',
     put.length && noPlace === all.length ? 'No places in them: in the photo picker, tap Options and turn on Location.' : ''].filter(Boolean).join(' '), 0, 6000);
-  const pics = (async () => { for (const p of all) if (!p.v) try { const r = await pictures(p.f, p.turn); await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); await tile(p.i, r.tiny); } catch (e) { bad++; } finally { FRESH.delete(p.i); } })();
-  const vids = (async () => { for (const p of all) if (p.v) { let ok = 0; try { const m = await film(p.f, p.v, async r => { ok = 1; await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); await tile(p.i, r.tiny); }); await pSet('m:' + p.i, m); } catch (e) { if (!ok) bad++; } finally { FRESH.delete(p.i); } } })();
+  store.set('half', [...store.get('half', []), ...all.map(p => p.i)]); let made = 0, lock = null; const total = all.length, tell = () => { made++; if (many && made < total && (made % 5 === 0 || made < 3) && !$('toast').matches('.act.on')) toast('Saving ' + made + ' of ' + total + '. Keep QuickDiary open.', 1); }; if (many) try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* fine without */ }
+  const queue = line.filter(p => !p.v), lane = async () => { for (let p; (p = queue.shift());) try { const r = await pictures(p.f, p.turn); await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); await tile(p.i, r.tiny); } catch (e) { bad++; } finally { FRESH.delete(p.i); tell(); } }, pics = Promise.all([lane(), lane()]);
+  const vids = (async () => { for (const p of all) if (p.v) { let ok = 0; try { const m = await film(p.f, p.v, async r => { ok = 1; await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); await tile(p.i, r.tiny); }); await pSet('m:' + p.i, m); } catch (e) { if (!ok) bad++; } finally { FRESH.delete(p.i); tell(); } } })();
   if (all.some(p => p.lat != null)) { const list = await towns(); if (list.length) { for (const y in byDay) { const d = live(t, y); let c = 0; for (const i of d.items) if (i.k === 'ph' && !i.pl && !i.own && i.lat != null) { i.pl = C.placeName(list, i.lat, i.lon); c = 1; } if (c) saveDay(t, d); } refresh(); } }
-  await Promise.all([pics, vids]); if (V.s === 'day' || V.s === 'read') thumbs(); soon(800); if (bad) toast(bad + (bad === 1 ? ' couldn’t be saved as a picture.' : ' couldn’t be saved as pictures.') + (bad === 1 ? ' It’s' : ' They’re') + ' still in your Photos.', 0, 5000);
+  await Promise.all([pics, vids]); { const mine = new Set(all.map(p => p.i)), l = store.get('half', []).filter(i => !mine.has(i)); if (l.length) store.set('half', l); else store.del('half'); } if (lock) lock.release().catch(() => {}); if (many && !bad) toast('All ' + total + ' are saved.', 0, 3500); if (V.s === 'day' || V.s === 'read') thumbs(); soon(800); if (bad) toast(bad + (bad === 1 ? ' couldn’t be saved as a picture.' : ' couldn’t be saved as pictures.') + (bad === 1 ? ' It’s' : ' They’re') + ' still in your Photos.', 0, 5000);
 }
+/** The app was closed before all of them were saved: says so once, and how to get the rest. */
+const HALF = store.get('half', []); // (as it was when the app opened: photos being added now aren't left over)
+async function halfway() { const l = HALF; if (!l.length) return; const now = store.get('half', []).filter(i => !l.includes(i)); if (now.length) store.set('half', now); else store.del('half'); const ks = new Set(await idb('readonly', s => s.getAllKeys()).catch(() => [])), all = new Set(trips().flatMap(t => daysOf(t).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => p.i))))), n = l.filter(i => all.has(i) && !ks.has('t:' + i)).length; if (n) toast(n + (n === 1 ? ' photo' : ' photos') + ' didn’t finish saving. Add the same ones again and they fill in.', 0, 12000); }
 document.addEventListener('change', e => { if (e.target.matches('[data-photos]')) { const f = [...e.target.files]; photos(f).catch(x => toast('Couldn’t read those photos: ' + x.message)); e.target.value = ''; }
   if (e.target.name === 'ad') { SET.all = e.target.value; saveSet(); }
   if (e.target.dataset.cal) { const c = e.target.dataset.cal; SET.off = SET.off.filter(x => x !== c); if (!e.target.checked) SET.off.push(c); saveSet(); }
@@ -471,6 +492,7 @@ function takeTrip({ t, v }) {
   if (h) { Object.keys(h).forEach(k => delete h[k]); Object.assign(h, t); } else TRIPS.push(t); if (t.del) forget(t); store.set('trips', TRIPS); return 1;
 }
 function takeDay({ trip, d, v }) {
+  d = C.unpack(d);
   const t = tripOf(trip), id = trip + ':' + d.y; if (!t || t.del || (SYNC.vs[id] && SYNC.vs[id][0] === v)) return 0;
   const h = store.get('d:' + id, null), mine = h && toSend(id, h.up);
   if (mine && (SYNC.sent[id] || []).includes(d.up)) { SYNC.vs[id] = [v, d.up]; return 0; } // (it's this copy's own, from a moment ago)
@@ -486,7 +508,7 @@ async function sync(out) {
     if (ts.length || ds.length || Date.now() - asked > 2e4) {
       const up = {}, ver = id => (SYNC.vs[id] || [0])[0]; ts.forEach(t => { up[t.id] = t.up; }); ds.forEach(x => { up[x.id] = x.d.up; });
       for (const id in up) SYNC.sent[id] = [...(SYNC.sent[id] || []).filter(x => x !== up[id]), up[id]].slice(-40); store.set('sync', SYNC);
-      const r = await call(QD_API, 'diarySync', { since: SYNC.now, trips: ts.map(t => ({ t, v: ver(t.id) })), days: ds.map(x => ({ trip: x.t.id, d: x.d, v: ver(x.id) })) }, out);
+      const r = await call(QD_API, 'diarySync', { since: SYNC.now, trips: ts.map(t => ({ t, v: ver(t.id) })), days: ds.map(x => ({ trip: x.t.id, d: C.pack(x.d), v: ver(x.id) })) }, out);
       for (const id in r.saved) if (up[id]) { SYNC.vs[id] = [r.saved[id], up[id]]; delete SYNC.sent[id]; delete SYNC.big[id]; }
       (r.big || []).forEach(id => { SYNC.big[id] = up[id]; });
       r.trips.forEach(x => { if (takeTrip(x)) ch = 1; }); r.days.forEach(x => { const c = takeDay(x); if (c === 'later') later = 1; else if (c) ch = 1; });
@@ -503,7 +525,7 @@ async function somePics() {
   const all = trips().flatMap(t => daysOf(t).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ t: t.id, p }))))), drop = SYNC.drop.slice(0, 200), put = [], get = []; if (!all.length && !drop.length) return 0;
   const on = new Set(SYNC.pics), ks = new Set(await idb('readonly', s => s.getAllKeys()));
   for (const { t, p } of all) { const i = p.i, have = ks.has('t:' + i); if ((!have && FRESH.has(i)) || (on.has(i) && have) || NOPIC.has(i)) continue;
-    if (!on.has(i)) { if (put.length >= 5) { if (have) continue; } else { const u = await fitPic(await small(p)); if (u) { put.push({ i, t, u }); continue; } if (have) { NOPIC.add(i); continue; } } } if (!have && get.length < 12) get.push(i); }
+    if (!on.has(i)) { if (put.length >= 12) { if (have) continue; } else { const u = await fitPic(await small(p)); if (u) { put.push({ i, t, u }); continue; } if (have) { NOPIC.add(i); continue; } } } if (!have && get.length < 12) get.push(i); }
   if (!put.length && !get.length && !drop.length) return 0;
   const r = await call(QD_API, 'diaryPics', { put, get, drop }); r.put.forEach(i => on.add(i)); drop.forEach(i => on.delete(i)); r.none.forEach(i => { NOPIC.add(i); on.delete(i); });
   for (const i in r.pics) { await pSet('t:' + i, r.pics[i]); on.add(i); tile(i, r.pics[i]); } SYNC.pics = [...on]; SYNC.drop = SYNC.drop.filter(i => !drop.includes(i)); return 1;
@@ -615,10 +637,10 @@ addEventListener('click', e => { if (SKIP) { SKIP = 0; e.preventDefault(); e.sto
 
 // ---------- one photo, full screen: swipe for the next, down to close ----------
 let VIEW = null;
-function openView(pid) {
-  const d = V.s === 'day' ? DAY : daysOf(tripOf(V.t)).find(x => C.groupOf(x.items, pid)), l = d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, i }))); VIEW = { d, l, urls: [], n: Math.max(0, l.findIndex(x => x.p.i === pid)) };
+function openView(pid, some) {
+  const d = V.s === 'day' ? DAY : daysOf(tripOf(V.t)).find(x => C.groupOf(x.items, pid)), l = some || d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, i }))); VIEW = { d, l, urls: [], n: Math.max(0, l.findIndex(x => x.p.i === pid)) };
   const v = $('view'); v.innerHTML = '<div class="vbar"><button data-a="closeview" aria-label="Close">' + I.cut + '</button><span id="vn"></span>' + (V.s === 'day' ? '<button data-a="cutview" aria-label="Remove this photo">' + I.bin + '</button>' : '<i style="width:44px"></i>') + '</div><div id="vrow">' + l.map(() => '<div class="slide"></div>').join('') + '</div><p id="vcap"></p>';
-  v.hidden = false; app.inert = $('nav').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; showSlide(); history.pushState(V, ''); v.getAnimations().forEach(a => a.cancel()); if (!CALM.matches) { v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }); r.animate([{ scale: .96 }, { scale: 1 }], { duration: 180, easing: EASE }); }
+  v.hidden = false; app.inert = $('nav').inert = $('map').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; showSlide(); history.pushState(V, ''); v.getAnimations().forEach(a => a.cancel()); if (!CALM.matches) { v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }); r.animate([{ scale: .96 }, { scale: 1 }], { duration: 180, easing: EASE }); }
   let y0 = null, x0 = 0; v.onpointerdown = e => { y0 = e.isPrimary ? e.clientY : null; x0 = e.clientX; }; v.onpointerup = e => { if (y0 != null && e.clientY - y0 > 80 && Math.abs(e.clientX - x0) < 70 && !(visualViewport && visualViewport.scale > 1.05)) history.back(); y0 = null; };
 }
 async function showSlide() {
@@ -637,13 +659,13 @@ async function playFilm(S, x, cap) {
   const e = $('vrow').children[S.n]; let c = e.querySelector('canvas'), n = 0; if (!c) { c = document.createElement('canvas'); c.width = l[0].naturalWidth; c.height = l[0].naturalHeight; e.append(c); } const g = c.getContext('2d'), step = () => { g.drawImage(l[n], 0, 0); n = (n + 1) % l.length; }; step(); clearInterval(S.play); if (!CALM.matches) S.play = setInterval(step, m.ms);
 }
 function shutView() {
-  const S = VIEW, v = $('view'); if (!S) return; VIEW = null; clearInterval(S.play); app.inert = $('nav').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day' && (S.cut || WAIT)) { WAIT = false; keep(draw); }
+  const S = VIEW, v = $('view'); if (!S) return; VIEW = null; clearInterval(S.play); app.inert = $('nav').inert = $('map').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day' && (S.cut || WAIT)) { WAIT = false; keep(draw); }
   const end = () => { if (VIEW) return; S.urls.forEach(u => URL.revokeObjectURL(u)); v.hidden = true; v.innerHTML = ''; }; if (CALM.matches) return end(); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => { end(); a.cancel(); }; a.oncancel = () => S.urls.forEach(u => URL.revokeObjectURL(u));
 }
 addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
 const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Everything you write is saved on this ' + DEV + ' as you type, and a few seconds later in your own Google account, in a Sheet called QuickDiary.</p><p class="note net">' + netLine() + '</p>' : 'Everything you write is only on this ' + DEV + ' so far. Connect it once and it also saves in your own Google account by itself, and your calendar fills in.</p>') +
   (!KEY || /key/.test(NET + ERR) ? conn() : '') + '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') + row('mylink', 'Copy this diary’s link') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label></div>' +
-  (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The full-size ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
+  (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The full-size ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + '. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search on the map: Photon by komoot. Town names: GeoNames (CC BY 4.0). Airports: OurAirports. Outlines: Natural Earth. Weather: Open-Meteo.com (CC BY 4.0).</p>');
 async function give(f) { const name = f.name; try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
 /** Everything in one file: the words as diary.json, and every photo. Read back by restore(), also into a new copy of the app. */
 async function makeBackup(say) {
@@ -667,8 +689,8 @@ async function restore(f) {
 }
 let armed = 0;
 const act = {
-  back() { if (V.s === 'day' || V.s === 'read') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
-  find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
+  back() { if (V.s === 'map' && MAP && MAP.back()) return; if (V.map) return history.back(); if (V.s === 'day' || V.s === 'read' || V.s === 'map') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
+  map() { go({ s: 'map', t: V.t }); }, mapat(b) { go({ s: 'map', t: V.t, at: b.closest('.fix').dataset.id, map: 1 }); }, find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
   trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
   write() { go({ s: 'day', t: V.t, y: C.today() }); act.end(); const a = app.querySelectorAll('.gap textarea'), b = a[a.length - 1].getBoundingClientRect().bottom; scrollBy({ top: b - innerHeight * .42, behavior: 'instant' }); },
   hit(b) { go({ s: 'day', t: b.dataset.t, y: b.dataset.y, hit: b.dataset.h }); },
@@ -711,12 +733,12 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
   const l = e.target.closest('.dash'); if (l) { const x = l.closest('.gap').querySelector('textarea'), at = x.value.split('\n').slice(0, +l.dataset.l).join('\n').length + (+l.dataset.l ? 1 : 0); x.focus(); x.setSelectionRange(at, at); } });
 
 // ---------- start: straight to tonight's page while a trip is on ----------
-measure(); ATOPEN = inUse(); setTimeout(sweep, 4000);
+measure(); ATOPEN = inUse(); setTimeout(sweep, 4000); setTimeout(halfway, 900);
 function tonight() { const t = trips().find(active); V = { s: 'home' }; history.replaceState(V, ''); if (t) { V = { s: 'day', t: t.id, y: C.today() }; history.replaceState({ s: 'trip', t: t.id }, ''); history.pushState(V, ''); } draw(); }
 carry(); tonight();
 let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap'); } calendar(); sync(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) sync('out'); else wake(); }); addEventListener('offline', netShow); addEventListener('online', () => { sync(); calendar(); if (V.s === 'day' && DAY) weather(tripOf(V.t), DAY); }); wake();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('big'), 5000)).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && performance.now() < 2e4 && !typing() && !dlg.open && !VIEW && !DRAG) location.reload(); }); } // a new version shows right after opening, never while you write
 </script></body></html>
