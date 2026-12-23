@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="QuickDiary">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon2-180.png"><link rel="icon" href="icon2-180.png"><link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:light dark;--page:#fff;--group:#f2f2f7;--card:#fff;--fill:#f1f1f5;--text:#0b0b0c;--sec:#66666c;--ter:#85858b;--sep:#dcdce1;--acc:#a84b00;--on:#fff;--glass:rgba(250,250,252,.78);--red:#c9251c}
 @media (prefers-color-scheme:dark){:root{--page:#000;--group:#000;--card:#1c1c1e;--fill:#1a1a1c;--text:#f4f4f6;--sec:#a5a5ac;--ter:#7f7f86;--sep:#333338;--acc:#ffb454;--on:#271500;--glass:rgba(34,34,37,.78);--red:#ff6961}}
@@ -59,6 +59,10 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .pic{position:relative;flex:none;width:calc((100% - 12px)/3);max-width:150px;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sep);scroll-snap-align:start;color:var(--ter)}
 .many .pic{width:30%}.pic>button{display:grid;place-items:center;width:100%;height:100%}.pic img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
 .pic .x{position:absolute;top:0;right:0;width:38px;height:38px;display:grid;place-items:start end;padding:5px}.x i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff}
+/* shrunk: one slim row, a small stack of its photos in front */
+.ct{display:none}.fold{flex:none;width:36px;height:44px;display:grid;place-items:center;color:var(--ter);margin-right:-10px}.fold svg{transition:transform .18s}.small .fold svg{transform:rotate(-90deg)}
+.fix.small{display:flex;align-items:center;gap:12px;padding:7px 12px}.small .top{flex:1;min-width:0}.small .strip2{order:-1;flex:none;margin:0;padding:0;gap:0;overflow:visible}
+.small .pic{width:38px;border-radius:9px;box-shadow:0 0 0 2px var(--fill)}.small .pic+.pic{margin-left:-20px}.small .pic:nth-child(n+4),.small .x,.small small a,.small .dot{display:none}.small .ct{display:inline}.small small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* dragging */
 .dash{position:absolute;left:-24px;top:0;width:24px;height:1.46em;pointer-events:auto;cursor:grab;-webkit-touch-callout:none}
 .ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;box-shadow:0 14px 40px rgba(0,0,0,.45);transform:scale(1.03);opacity:.96}.ghost.line{background:var(--fill);border-radius:12px;padding:8px 14px;max-height:120px;overflow:hidden}
@@ -104,7 +108,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.2.1';
+const VERSION = 'v0.3.0';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,6 +116,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const svg = (d, s) => '<svg width="' + (s || 22) + '" height="' + (s || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const I = { back: svg('<path d="M15 4.5 7.5 12l7.5 7.5"/>'), find: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'),
   addphoto: svg('<path d="M20.5 12.5V17a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3H13"/><path d="m4 17.2 4.6-4.6 3.9 3.9 2.3-2.3 4.4 4.4M19 2.8v6.4M15.8 6h6.4"/>'),
+  shrink: svg('<path d="M4 12h16M12 2.5v5.2M9.2 5.4 12 8.2l2.8-2.8M12 21.5v-5.2M9.2 18.6 12 15.8l2.8 2.8"/>'), grow: svg('<path d="M4 12h16M12 8.4V3M9.2 5.6 12 2.8l2.8 2.8M12 15.6V21M9.2 18.4 12 21.2l2.8-2.8"/>'), down: svg('<path d="m6 9 6 6 6-6"/>', 17),
   photo: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><path d="M15.5 9.5h.01" stroke-width="2.6"/>', 20), pin: svg('<path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21Z"/><circle cx="12" cy="9.7" r="2.2"/>', 20),
   x: svg('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>', 12), cut: svg('<path d="M6 6l12 12M18 6 6 18"/>', 17), grip: svg('<path d="M5 8.5h14M5 15.5h14"/>', 20), bin: svg('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', 21),
   cal: svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>', 20), go: '<span style="flex:none;color:var(--ter)">' + svg('<path d="m9 5 7 7-7 7"/>', 16) + '</span>' };
@@ -139,13 +144,13 @@ function span(t) { const w = daysOf(t).filter(filled), end = [active(t) ? C.toda
 const dayNo = (t, y) => 'Day ' + (C.daysBetween(t.start, y) + 1);
 let DB; const db = () => DB || (DB = new Promise((ok, no) => { const r = indexedDB.open('quickdiary', 1); r.onupgradeneeded = () => r.result.createObjectStore('th'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
 const idb = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const x = d.transaction('th', mode), r = f(x.objectStore('th')); x.oncomplete = () => ok(r && r.result); x.onerror = x.onabort = () => no(x.error); }); };
-const pGet = k => idb('readonly', s => s.get(k)).catch(() => null), pSet = (k, v) => idb('readwrite', s => s.put(v, k));
+const pGet = k => idb('readonly', s => s.get(k)).catch(() => null), WROTE = new Set(), pSet = (k, v) => { WROTE.add(k); return idb('readwrite', s => s.put(v, k)); };
 /** A photo's small picture ('t:') and big one ('f:'). Photos added before v0.2 only have a small one, kept by group. */
 const small = async p => await pGet('t:' + p.i) || (p.o != null ? ((await pGet(p.i.replace(/-\d+$/, ''))) || [])[p.o] : '') || '';
-/** Pictures no day has any more (removed photos, deleted trips) go when the app opens. */
+/** Pictures no day has any more (removed photos, deleted trips) go the next time the app opens, never while Undo could still want them. */
+let ATOPEN = null; const inUse = () => { const used = new Set(); TRIPS.forEach(t => daysOf(t).forEach(d => d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => { used.add('t:' + p.i); used.add('f:' + p.i); used.add(p.i.replace(/-\d+$/, '')); }); }))); return used; };
 async function sweep() {
-  try { const ks = await idb('readonly', s => s.getAllKeys()), used = new Set(); TRIPS.forEach(t => daysOf(t).forEach(d => d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => { used.add('t:' + p.i); used.add('f:' + p.i); used.add(p.i.replace(/-\d+$/, '')); }); })));
-    const gone = ks.filter(k => !used.has(k)); if (gone.length) await idb('readwrite', s => { gone.forEach(k => s.delete(k)); }); } catch (e) { /* next time */ }
+  try { const ks = await idb('readonly', s => s.getAllKeys()), now = inUse(), gone = ks.filter(k => !now.has(k) && !ATOPEN.has(k) && !WROTE.has(k)); if (gone.length) await idb('readwrite', s => { gone.forEach(k => s.delete(k)); }); } catch (e) { /* next time */ }
 }
 
 // ---------- screens ----------
@@ -165,7 +170,7 @@ function drawHome() {
   app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + '</h1>' + (l.length ? '<div class="list">' + l.map(t => { const n = daysOf(t).filter(C.hasWords).length;
     return '<button class="row" data-a="trip" data-id="' + t.id + '"><span><b>' + esc(t.name) + '</b><small>' + C.fmtDay(t.start) + ', ' + t.start.slice(0, 4) + ' · ' + n + (n === 1 ? ' day written' : ' days written') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>'
     : '<p class="note">Write down each day of a trip at night, one line per thing. Your calendar and photos fill in the times and places around it.</p>') +
-    '<div class="acts"><button class="btn main" data-a="new">New trip</button><button class="btn" data-a="paste">Paste from Notes</button></div>';
+    '<div class="acts"><button class="btn main" data-a="new">New trip</button><button class="btn" data-a="paste">Paste from Notes</button>' + (l.length ? '' : '<label class="btn">Load a backup<input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label>') + '</div>';
 }
 function drawTrip(t) {
   nav(back('All trips'), B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options'));
@@ -178,19 +183,27 @@ function drawTrip(t) {
 }
 function metaLine(d) { return [esc(C.fmtDay(d.y)), esc(C.placeLine(d)), d.wx ? '<i>' + C.wxLine(d.wx) + '</i>' : ''].filter(Boolean).join(' · '); }
 const mapUrl = i => { const q = i.k === 'ph' ? (i.lat != null ? i.lat + ',' + i.lon : '') : i.loc; return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
+/** Which photo cards are shrunk: all or none, and the ones switched the other way. Kept on this device. */
+let SMALL = store.get('small', { all: false, ex: [] }); const isSmall = id => SMALL.all !== SMALL.ex.includes(id), anyBig = () => DAY.items.some(i => i.k === 'ph' && !isSmall(i.id));
+const foldBtn = () => '<button data-a="foldall" data-keep aria-label="' + (anyBig() ? 'Shrink all photos' : 'Show all photos') + '">' + (anyBig() ? I.shrink : I.grow) + '</button>';
+/** Shrinks or opens in place: nothing is redrawn, so writing and dictation go on, and what you're looking at stays put. */
+function folds(at) {
+  store.set('small', SMALL); const a = at || (typing() ? document.activeElement : [...app.querySelectorAll('.page>*')].find(e => e.getBoundingClientRect().bottom > innerHeight / 3)), y = a && a.getBoundingClientRect().top;
+  app.querySelectorAll('.fix.ph').forEach(e => { const s = isSmall(e.dataset.id), b = e.querySelector('.fold'); e.classList.toggle('small', s); b.setAttribute('aria-expanded', String(!s)); }); const n = $('nav').querySelector('[data-a=foldall]'); if (n) n.outerHTML = foldBtn(); if (a) scrollBy(0, a.getBoundingClientRect().top - y);
+}
 /** A fixed point. ed: on the day's page, where it can be renamed, dragged and cut (the whole-trip page only shows it). */
 function fixHtml(i, ed) {
   const ph = i.k === 'ph', u = mapUrl(i), nm = ph ? i.name || i.pl : i.name, when = C.fmtRange(i.m, ph ? i.e : null);
-  return '<div class="fix ' + i.k + (ph && i.ps.length > 3 ? ' many' : '') + '" data-id="' + esc(i.id) + '"><div class="top">' + (ph ? '' : '<i style="color:var(--acc)">' + I.cal + '</i>') + '<div>' +
+  return '<div class="fix ' + i.k + (ph && i.ps.length > 3 ? ' many' : '') + (ph && ed && isSmall(i.id) ? ' small' : '') + '" data-id="' + esc(i.id) + '"><div class="top">' + (ph ? '' : '<i style="color:var(--acc)">' + I.cal + '</i>') + '<div>' +
     (ed ? '<input data-nm="' + esc(i.id) + '" value="' + esc(nm) + '" placeholder="' + (ph ? 'Add a place' : 'Name') + '" aria-label="' + (ph ? 'Place' : 'Event name') + '" autocomplete="off" enterkeyhint="done">' : nm ? '<b>' + esc(nm) + '</b>' : '') +
-    '<small>' + when + (u ? ' · <a target="_blank" rel="noopener" href="' + esc(u) + '">' + (ph ? 'Map' : esc(i.loc.split(',')[0])) + '</a>' : '') + '</small></div>' +
-    (ed ? (ph ? '' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
+    '<small>' + when + (ph ? '<span class="ct"> · ' + i.ps.length + (i.ps.length === 1 ? ' photo' : ' photos') + '</span>' : '') + (u ? '<span class="dot"> · </span><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (ph ? 'Map' : esc(i.loc.split(',')[0])) + '</a>' : '') + '</small></div>' +
+    (ed ? (ph ? '<button class="fold" data-a="fold" data-keep aria-expanded="' + !isSmall(i.id) + '" aria-label="Photos of ' + esc(C.label(i)) + '">' + I.down + '</button>' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
     (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="Photo ' + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + I.photo + '</button>' + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this photo"><i>' + I.x + '</i></button>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
 }
 function drawDay(t) {
   const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = span(t); if (!ys.includes(V.y)) ys.push(V.y);
   if (fillEvents(t, d)) saveDay(t, d);
-  nav(back(t.name), photoTop() + B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
+  nav(back(t.name), photoTop() + (d.items.some(i => i.k === 'ph') ? foldBtn() : '') + B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
   const words = d.items.some(i => i.k === 't' && i.t.trim());
   app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
     '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title, if you want one" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
@@ -307,7 +320,7 @@ async function photos(files) {
 document.addEventListener('change', e => { if (e.target.matches('[data-photos]')) { const f = [...e.target.files]; photos(f).catch(x => toast('Couldn’t read those photos: ' + x.message)); e.target.value = ''; }
   if (e.target.name === 'ad') { SET.all = e.target.value; saveSet(); }
   if (e.target.dataset.cal) { const c = e.target.dataset.cal; SET.off = SET.off.filter(x => x !== c); if (!e.target.checked) SET.off.push(c); saveSet(); }
-  if (e.target.id === 'restore') restore(e.target.files[0]); });
+  if (e.target.matches('[data-restore]')) { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); } });
 function here() {
   const t = tripOf(V.t), d = DAY; if (!navigator.geolocation) return toast('This device can’t share its location.');
   navigator.geolocation.getCurrentPosition(async p => { const la = +p.coords.latitude.toFixed(4), lo = +p.coords.longitude.toFixed(4), l = await towns(); d.here = { lat: la, lon: lo, pl: l.length ? C.placeName(l, la, lo) : '' }; saveDay(t, d); refresh(); },
@@ -361,8 +374,8 @@ function cutLine(at) { const t = tripOf(V.t), f = C.flat(DAY.items), x = f[at]; 
 // ---------- dragging: a card by its handle (or hold it), one photo by holding it, a line by holding its dash ----------
 let DRAG = null, HOLD = null, SKIP = 0;
 addEventListener('pointerdown', e => {
-  SKIP = 0; if (V.s !== 'day' || VIEW || dlg.open || e.button || DRAG || !e.target.closest) return; const q = s => e.target.closest(s); if (q('.x,.cut,a,input,textarea')) return;
-  const g = q('.grip'), p = q('.pic'), l = q('.dash'), c = q('.fix'), w = g ? { card: c.dataset.id, el: c } : p ? { photo: p.dataset.p, el: p } : l ? { line: lineAt(l), el: l.parentNode } : c ? { card: c.dataset.id, el: c } : null;
+  SKIP = 0; if (V.s !== 'day' || VIEW || dlg.open || e.button || DRAG || !e.target.closest) return; const q = s => e.target.closest(s); if (q('.x,.cut,.fold,a,input,textarea')) return;
+  const g = q('.grip'), p = !q('.small') && q('.pic'), l = q('.dash'), c = q('.fix'), w = g ? { card: c.dataset.id, el: c } : p ? { photo: p.dataset.p, el: p } : l ? { line: lineAt(l), el: l.parentNode } : c ? { card: c.dataset.id, el: c } : null;
   if (!w || w.line === -1) return; HOLD = { w, x: e.clientX, y: e.clientY, id: e.pointerId, now: !!g }; if (!g) HOLD.t = setTimeout(lift, 240);
 });
 /** Which place in the day's flat list a dash stands for. */
@@ -394,6 +407,7 @@ function put(go) {
 addEventListener('pointermove', e => { if (DRAG && e.pointerId === DRAG.id) { DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else if (HOLD && e.pointerId === HOLD.id && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > (HOLD.now ? 3 : 9)) { if (HOLD.now) { lift(); DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else { clearTimeout(HOLD.t); HOLD = null; } } });
 const endHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD = null; } };
 addEventListener('pointerup', () => { endHold(); put(true); }); addEventListener('pointercancel', () => { endHold(); put(false); });
+addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('[data-keep]')) e.preventDefault(); }); // (the keyboard stays up)
 addEventListener('touchmove', e => { if (DRAG || (HOLD && HOLD.now)) e.preventDefault(); }, { passive: false }); // the page stays still under a drag
 addEventListener('contextmenu', e => { if (DRAG || (e.target.closest && e.target.closest('.fix,.dash') && !e.target.closest('input,a'))) e.preventDefault(); });
 addEventListener('click', e => { if (SKIP) { SKIP = 0; e.preventDefault(); e.stopPropagation(); } }, true);
@@ -415,9 +429,27 @@ async function showSlide() {
 function shutView() { const S = VIEW; if (!S) return; VIEW = null; S.urls.forEach(u => URL.revokeObjectURL(u)); const v = $('view'); v.hidden = true; v.innerHTML = ''; app.inert = $('nav').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day') { WAIT = false; keep(draw); } }
 addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
 const settings = () => sheet('<h3>Settings</h3><p class="note">Everything you write is saved on this ' + (/iPhone|iPod/.test(navigator.userAgent) ? 'phone' : 'device') + ' only, as you type.</p><p class="note">' + (KEY ? 'Your calendar is connected through QuickCal' + (CAL.at ? ', last read ' + new Date(CAL.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'To fill in calendar events, paste your QuickGym or QuickCal link here once.') + '</p>' + (KEY ? '' : '<label class="field">Link<input id="kk" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="acts"><button class="btn main" data-a="key">Connect</button></div>') +
-  '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
-async function give(name, text, type) { const f = new File([text], name, { type }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
-async function restore(f) { try { const b = JSON.parse(await f.text()); if (b.app !== 'QuickDiary') throw 0; let n = 0; b.trips.forEach(t => { const h = tripOf(t.id); if (!h) TRIPS.push(t); else if (C.newer(h, t) === t) Object.assign(h, t); }); store.set('trips', TRIPS); b.days.forEach(x => { const k = 'd:' + x.trip + ':' + x.d.y, h = store.get(k, null); if (C.newer(h, x.d) === x.d) { store.set(k, x.d); n++; } }); dlg.close(); draw(); toast(n + (n === 1 ? ' day' : ' days') + ' loaded.'); } catch (e) { toast('That isn’t a QuickDiary backup file.'); } }
+  '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label></div><p class="note">QuickDiary ' + VERSION + '. Town names: GeoNames (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).</p>');
+async function give(f) { const name = f.name; try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
+/** Everything in one file: the words as diary.json, and every photo. Read back by restore(), also into a new copy of the app. */
+async function makeBackup(say) {
+  const ts = trips(), days = ts.flatMap(t => daysOf(t).map(d => ({ trip: t.id, d }))), z = C.zipper(u => new Blob([u])), ps = days.flatMap(x => x.d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, y: x.d.y })))); let n = 0, got = 0;
+  z.add('diary.json', new TextEncoder().encode(JSON.stringify({ app: 'QuickDiary', v: 2, trips: ts, days, set: SET, small: SMALL })));
+  for (const x of ps) { say(++n, ps.length); const f = await pGet('f:' + x.p.i), s = await small(x.p); if (f) { z.add('photos/' + x.y + '/' + x.p.i + '.jpg', new Uint8Array(f)); got++; } if (s) z.add('previews/' + x.p.i + '.jpg', Uint8Array.from(atob(s.split(',')[1]), c => c.charCodeAt(0))); }
+  return { file: new File(z.done(), 'QuickDiary ' + C.ymd(new Date()) + '.zip', { type: 'application/zip' }), days: days.length, photos: got, all: ps.length };
+}
+async function restore(f) {
+  let n = 0, k = 0, bad = 0;
+  try {
+    const zip = new Uint8Array(await f.slice(0, 2).arrayBuffer())[0] === 80, files = zip ? await C.unzip(f) : [], j = zip ? files.find(x => x.name === 'diary.json') : null, b = JSON.parse(zip ? new TextDecoder().decode(await j.get()) : await f.text()); if (b.app !== 'QuickDiary') throw 0;
+    b.trips.forEach(t => { const h = tripOf(t.id); if (!h) TRIPS.push(t); else if (C.newer(h, t) === t) { Object.keys(h).forEach(x => delete h[x]); Object.assign(h, t); } }); store.set('trips', TRIPS); if (b.set) { SET = b.set; store.set('set', SET); } if (b.small) { SMALL = b.small; store.set('small', SMALL); }
+    b.days.forEach(x => { const key = 'd:' + x.trip + ':' + x.d.y; if (C.newer(store.get(key, null), x.d) === x.d) { store.set(key, x.d); n++; } });
+    const pics = files.filter(x => /^(photos|previews)\/.+\.jpg$/.test(x.name)); let i = 0;
+    for (const x of pics) { toast('Loading photos, ' + Math.round(++i / pics.length * 100) + '%', 1); const id = x.name.split('/').pop().slice(0, -4); try { const u = await x.get(); if (x.name[1] === 'h') { await pSet('f:' + id, u.buffer); k++; } else { let s = ''; for (let o = 0; o < u.length; o += 8192) s += String.fromCharCode(...u.subarray(o, o + 8192)); await pSet('t:' + id, 'data:image/jpeg;base64,' + btoa(s)); } } catch (e) { bad++; } }
+    if (dlg.open) dlg.close(); if (V.s === 'home') { draw(); } else go({ s: 'home' }, 'swap'); calendar(1);
+    toast(n + (n === 1 ? ' day' : ' days') + (k ? ' and ' + k + (k === 1 ? ' photo' : ' photos') : '') + ' loaded.' + (bad ? ' ' + bad + ' pictures couldn’t be read.' : ''), 0, 6000);
+  } catch (e) { toast(e && e.message && !(e instanceof SyntaxError) && !(e instanceof TypeError) ? e.message : 'That isn’t a QuickDiary backup file.', 0, 5000); }
+}
 let armed = 0;
 const act = {
   back() { if (V.s === 'day' || V.s === 'read') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
@@ -432,7 +464,8 @@ const act = {
     dlg.close(); go(p.days.length === 1 ? { s: 'day', t: t.id, y: p.days[0].n ? C.addDays(t.start, p.days[0].n - 1) : V.y || t.start } : { s: 'trip', t: t.id });
   },
   here, end() { const a = app.querySelectorAll('.gap textarea'), x = a[a.length - 1]; x.focus(); if (x.value && !/\n$/.test(x.value)) { x.setSelectionRange(x.value.length, x.value.length); if (!document.execCommand('insertText', false, '\n')) { x.value += '\n'; x.dispatchEvent(new Event('input', { bubbles: true })); } } },
-  see(b) { openView(b.parentNode.dataset.p); }, closeview() { history.back(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
+  fold(b) { const c = b.closest('.fix'), id = c.dataset.id; SMALL.ex = SMALL.ex.includes(id) ? SMALL.ex.filter(x => x !== id) : [...SMALL.ex, id]; folds(c); }, foldall() { SMALL = { all: anyBig(), ex: [] }; folds(); },
+  see(b) { const s = b.closest('.small'); openView((s ? s.querySelector('.pic') : b.parentNode).dataset.p); }, closeview() { history.back(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
   cutview() { const S = VIEW, p = S.l[S.n].p.i; cutPhoto(p); S.l.splice(S.n, 1); if (!S.l.length) return history.back(); $('vrow').children[S.n].remove(); S.n = Math.min(S.n, S.l.length - 1); $('vrow').scrollLeft = S.n * $('vrow').clientWidth; showSlide(); },
   calset: calSheet, never(b) { const n = C.fold(b.dataset.n).trim(); if (!SET.never.includes(n)) SET.never.push(n); saveSet(); if (dlg.open) dlg.close(); else if (V.s === 'day' && !typing()) { WAIT = false; keep(draw); } toast('It won’t fill in again. To undo: ⋯, What fills in from your calendar.', 0, 5000); }, allow(b) { SET.never = SET.never.filter(x => x !== b.dataset.n); saveSet(); calSheet(); },
   allday() { sheet('<h3>All-day events</h3><div class="list">' + DAY.all.map(n => row('never', 'Never show “' + esc(n) + '”', 'red', ' data-n="' + esc(n) + '"')).join('') + row('calset', 'What fills in from your calendar') + '</div>'); },
@@ -443,16 +476,20 @@ const act = {
   edit() { const t = tripOf(V.t); t.name = $('rn').value.trim() || t.name; t.start = $('rs').value || t.start; saveTrip(t); dlg.close(); draw(); },
   done() { const t = tripOf(V.t); t.done = !t.done; saveTrip(t); dlg.close(); draw(); },
   kill(b) { if (!armed) { armed = 1; b.firstChild.textContent = 'Tap again to delete it and all its days'; return; } const t = tripOf(V.t); t.del = 1; saveTrip(t); daysOf(t).forEach(d => store.del('d:' + t.id + ':' + d.y)); dlg.close(); go({ s: 'home' }, 'swap'); },
-  async share() { const t = tripOf(V.t), s = C.tripText(t, daysOf(t)); try { if (navigator.share) return await navigator.share({ title: t.name, text: s }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(s); toast('The whole trip is copied.'); } catch (e) { give(t.name + '.txt', s, 'text/plain'); } },
+  async share() { const t = tripOf(V.t), s = C.tripText(t, daysOf(t)); try { if (navigator.share) return await navigator.share({ title: t.name, text: s }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(s); toast('The whole trip is copied.'); } catch (e) { give(new File([s], t.name + '.txt', { type: 'text/plain' })); } },
   key() { const m = $('kk').value.match(/(?:[#?&]k=)([\w-]+)/) || $('kk').value.trim().match(/^([\w-]{8,})$/); if (!m) return toast('That link has no key in it.'); KEY = m[1]; store.set('key', KEY); dlg.close(); calendar(1).then(() => toast(ERR || 'Calendar connected.')); },
   recal() { dlg.close(); calendar(1).then(() => toast(ERR || (navigator.onLine ? 'Calendar read.' : 'No signal right now.'))); },
-  backup() { give('QuickDiary ' + C.ymd(new Date()) + '.json', JSON.stringify({ app: 'QuickDiary', v: 1, trips: TRIPS.filter(t => !t.del), days: trips().flatMap(t => daysOf(t).map(d => ({ trip: t.id, d }))) }), 'application/json'); }
+  async backup() { // two taps: the iPhone only opens its share sheet right after one, and packing the photos takes a moment
+    sheet('<h3>Backup</h3><p class="note" id="bk">Getting it ready</p><div class="acts" id="bb"></div>');
+    try { const r = await makeBackup((a, b) => { if ($('bk')) $('bk').textContent = 'Packing photo ' + a + ' of ' + b; }); if (!$('bk')) return; const miss = r.all - r.photos;
+      $('bk').textContent = r.days + (r.days === 1 ? ' day' : ' days') + ' and ' + r.photos + (r.photos === 1 ? ' photo' : ' photos') + ', ' + (r.file.size / 1048576).toFixed(1) + ' MB.' + (miss ? ' ' + miss + (miss === 1 ? ' older photo is' : ' older photos are') + ' in it as a small preview only.' : '');
+      const b = document.createElement('button'); b.className = 'btn main'; b.textContent = 'Save the file'; b.onclick = () => give(r.file); $('bb').append(b); } catch (e) { if ($('bk')) $('bk').textContent = 'That didn’t work: ' + e.message; } }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && act[b.dataset.a]) return act[b.dataset.a](b);
   const l = e.target.closest('.dash'); if (l) { const x = l.closest('.gap').querySelector('textarea'), at = x.value.split('\n').slice(0, +l.dataset.l).join('\n').length + (+l.dataset.l ? 1 : 0); x.focus(); x.setSelectionRange(at, at); } });
 
 // ---------- start: straight to tonight's page while a trip is on ----------
-measure(); setTimeout(sweep, 4000);
+measure(); ATOPEN = inUse(); setTimeout(sweep, 4000);
 { const t = trips().find(active); history.replaceState({ s: 'home' }, ''); if (t) { V = { s: 'day', t: t.id, y: C.today() }; history.replaceState({ s: 'trip', t: t.id }, ''); history.pushState(V, ''); } draw(); }
 let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap'); } calendar(); };
 addEventListener('visibilitychange', wake); addEventListener('online', () => { calendar(); if (V.s === 'day' && DAY) weather(tripOf(V.t), DAY); }); wake();

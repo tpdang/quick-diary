@@ -245,10 +245,30 @@
     }
     return out.sort((a, b) => a.y < b.y ? 1 : a.y > b.y ? -1 : 0);
   }
+  // ---------- backup files: a plain .zip (nothing squeezed: photos already are), so it opens in Files too ----------
+  let crcT; function crc(u8) { if (!crcT) { crcT = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c; } } let c = -1; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+  /** Collects files one at a time (add(name, bytes)), then done() gives the parts of the zip in order. */
+  function zipper(hold) {
+    const parts = [], dir = []; let at = 0; const enc = new TextEncoder(), keep = hold || (x => x);
+    const rec = (n, f) => { const b = new Uint8Array(n), v = new DataView(b.buffer); f((o, x) => v.setUint16(o, x, true), (o, x) => v.setUint32(o, x, true)); return b; };
+    return {
+      add(name, u8) { const nm = enc.encode(name), c = crc(u8), z = u8.length, off = at; parts.push(rec(30, (a, b) => { b(0, 0x04034b50); a(4, 20); a(6, 0x800); a(12, 0x21); b(14, c); b(18, z); b(22, z); a(26, nm.length); }), nm, keep(u8)); at += 30 + nm.length + z;
+        dir.push(rec(46, (a, b) => { b(0, 0x02014b50); a(4, 20); a(6, 20); a(8, 0x800); a(14, 0x21); b(16, c); b(20, z); b(24, z); a(28, nm.length); b(42, off); }), nm); },
+      done() { const n = dir.length / 2, z = dir.reduce((s, x) => s + x.length, 0); return [...parts, ...dir, rec(22, (a, b) => { b(0, 0x06054b50); a(8, n); a(10, n); b(12, z); b(16, at); })]; }
+    };
+  }
+  /** What's in a zip this app made: [{name, get()}], each read only when asked for. */
+  async function unzip(blob) {
+    const u = async (a, b) => new DataView(await blob.slice(a, b).arrayBuffer()), t = await u(Math.max(0, blob.size - 22), blob.size); if (t.byteLength < 22 || t.getUint32(0, true) !== 0x06054b50) throw new Error('Not a whole backup file.');
+    const n = t.getUint16(10, true), z = t.getUint32(12, true), o = t.getUint32(16, true), d = await u(o, o + z), out = []; let p = 0;
+    for (let i = 0; i < n; i++) { const len = d.getUint32(p + 20, true), nl = d.getUint16(p + 28, true), skip = d.getUint16(p + 30, true) + d.getUint16(p + 32, true), off = d.getUint32(p + 42, true), sum = d.getUint32(p + 16, true), a = off + 30 + nl;
+      out.push({ name: new TextDecoder().decode(new Uint8Array(d.buffer, d.byteOffset + p + 46, nl)), get: async () => { const b = new Uint8Array(await blob.slice(a, a + len).arrayBuffer()); if (b.length !== len || crc(b) !== sum) throw new Error('Part of the file is damaged.'); return b; } }); p += 46 + nl + skip; }
+    return out;
+  }
   /** Changed on two devices: the one written last wins, day by day. */
   const newer = (a, b) => !a ? b : !b ? a : (b.up || 0) > (a.up || 0) ? b : a;
 
   const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif,
-    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, newer };
+    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);
