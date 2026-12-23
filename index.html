@@ -17,9 +17,16 @@ button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}textarea:focus-visible,input:focus-visible{outline:0}
 svg{display:block;flex:none}
-#app{max-width:660px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 68px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+#app,.was>main{max-width:660px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 68px) 20px calc(env(safe-area-inset-bottom) + 40px)}
+/* from page to page (turn): .was is the old one, on its way out */
+.was{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:var(--page)}.was.g{background:var(--group)}.was.top{z-index:4;box-shadow:0 0 34px rgba(0,0,0,.2)}.was.side{background:none}.was.side .strip{visibility:hidden}
+#app.over{position:relative;z-index:3;min-height:100vh;background:var(--page);box-shadow:0 0 34px rgba(0,0,0,.2)}.g #app.over{background:var(--group)}#map.under{z-index:2}
+/* a touch shows at once; a picture that comes in late fades in */
+.btn,.dc,.mtile,.row,.glass button,.strip button{transition:scale .16s,opacity .16s,background-color .16s}.btn:active,.strip button:active{scale:.96}.dc:active,.mtile:active{scale:.985}.glass button:active{opacity:.4}.row:active{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.in{animation:in .16s ease-out}@keyframes in{from{opacity:0}}
+html:has(#view:not([hidden])),html:has(.playing){background:#000}
 nav{position:fixed;z-index:5;top:0;left:0;right:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 14px 0}
-nav::before{content:'';position:absolute;inset:0 0 -26px;background:linear-gradient(var(--page) 45%,transparent);z-index:-1}.g nav::before{background:linear-gradient(var(--group) 45%,transparent)}
+nav::before{content:'';position:absolute;inset:0 0 -26px;background:linear-gradient(var(--page) 45%,transparent);z-index:-1;transition:opacity .2s}.g nav::before{background:linear-gradient(var(--group) 45%,transparent)}
 nav>div{max-width:660px;margin:0 auto;display:flex;justify-content:space-between}
 .glass{pointer-events:auto;display:flex;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--sep);border-radius:99px}
 .glass button,.glass label{position:relative;min-width:44px;height:44px;display:grid;place-items:center;cursor:pointer}.glass label:focus-within{outline:2px solid var(--acc);outline-offset:-2px;border-radius:99px}
@@ -81,18 +88,20 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 #view{position:fixed;z-index:8;inset:0;background:#000;color:#fff;touch-action:pan-x pinch-zoom}
 #vrow{position:absolute;inset:0;touch-action:pan-x pinch-zoom;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}#vrow::-webkit-scrollbar{display:none}
 .slide{flex:none;width:100%;height:100%;touch-action:pan-x pinch-zoom;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:always}.slide>*{grid-area:1/1}.slide img,.slide canvas{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+/* one is moving: the row holds still and its neighbours are out of the way */
+.fly #vrow{scroll-snap-type:none}.fly .slide:not(.me){visibility:hidden}
 .vbar{position:absolute;z-index:1;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}.vbar button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(40,40,43,.72);color:#fff}
 #vcap{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0;text-align:center;font-size:15px;color:#e4e4e8;text-shadow:0 1px 6px #000;pointer-events:none}
 .rest{min-height:50vh;cursor:text}#pick{position:fixed;left:50%;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .saved{color:var(--red);font-size:15px;min-height:44px;margin:0}
-.conn{margin:18px 0 26px;padding:16px;border-radius:18px;background:var(--card)}#sheet .conn{padding:0;margin:6px 0 20px;background:none}.conn b{font-size:17px}.conn>.note{margin-top:8px}.conn .field{margin-top:12px}.conn .acts{margin:14px 0 0}.net{font-size:13.5px;color:var(--ter);padding:0 2px}
+.conn{margin:18px 0 26px;padding:16px;border-radius:18px;background:var(--card)}dialog .conn{padding:0;margin:6px 0 20px;background:none}.conn b{font-size:17px}.conn>.note{margin-top:8px}.conn .field{margin-top:12px}.conn .acts{margin:14px 0 0}.net{font-size:13.5px;color:var(--ter);padding:0 2px}
 /* lists */
 .list{background:var(--card);border-radius:20px;margin:18px 0 0;overflow:hidden}
 .row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:11px 16px;font-size:17px;cursor:pointer}
 .row+.row::before{content:'';position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep)}
 .row span{flex:1;min-width:0}.row b{font-weight:600;display:block}.row small{display:block;color:var(--sec);font-size:15px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row.red{color:var(--red)}.row input[type=checkbox],.row input[type=radio]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--acc)}.row input[switch]{width:auto;height:auto}.row .num{width:34px;text-align:center;font-size:12px;color:var(--sec);line-height:1.2;flex:none}.row .num b{font-size:20px;color:var(--text)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.g .btn:not(.main){background:var(--card)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.g>main .btn:not(.main),.g>dialog .btn:not(.main){background:var(--card)}
 .field{display:block;margin-top:14px;font-size:15px;color:var(--sec)}
 .field input,.field textarea{display:block;width:100%;min-height:48px;margin-top:5px;padding:11px 14px;border:1px solid var(--sep);border-radius:12px;background:var(--page);color:var(--text);font-size:17px;-webkit-appearance:none}
 .field textarea{height:210px;resize:none}
@@ -113,9 +122,10 @@ mark{background:none;color:var(--acc);font-weight:650}
 .read .fix{margin:8px 0}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:660px;max-height:88dvh;background:var(--group);color:var(--text);border-radius:26px 26px 0 0;overflow:auto}
 @media (prefers-color-scheme:dark){dialog{background:#101012}}
-dialog[open]{animation:up .26s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(40px);opacity:0}}
-dialog::backdrop{background:rgba(0,0,0,.42)}
-dialog>div{padding:22px 18px calc(env(safe-area-inset-bottom) + 20px)}
+dialog[open]{animation:up .3s cubic-bezier(.2,.85,.2,1)}@keyframes up{from{transform:translateY(100%)}}
+dialog::backdrop,.dimmed{background:rgba(0,0,0,.42)}dialog[open]::backdrop{animation:in .2s ease-out}
+.dimmed{position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none}.dimmed dialog{position:absolute;margin:0;max-width:none;max-height:none;animation:none}
+dialog>div{padding:22px 18px calc(env(safe-area-inset-bottom) + 20px)}.short dialog>div{padding-bottom:22px}
 dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0 auto;max-width:420px;background:var(--text);color:var(--page);border-radius:16px;padding:12px 16px;font-size:15px;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}
 #toast.on{opacity:1;transform:none}#toast.on.act{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}#toast button{color:inherit;font-weight:700;min-height:40px;text-decoration:underline;text-underline-offset:3px}#toast button:first-of-type{margin-left:auto}
@@ -126,7 +136,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script><script src="story.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.8.2';
+const VERSION = 'v0.8.3';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -148,6 +158,8 @@ const store = {
 };
 let TRIPS = store.get('trips', []), CAL = store.get('cal', null), SET = store.get('set', { off: [], never: [], all: 'one' }), KEY = store.get('key', null), ERR = '';
 const APP = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+/** iPhones since iOS 27 give a newly added web app a screen that's one status bar too short and draw nothing in the strip below it (WebKit bug 313800; the owner's screenshot, 2026-12-23). The map fades into that strip (.short). */
+const short = () => { const n = APP && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth ? screen.height - innerHeight : 0; document.documentElement.classList.toggle('short', n > 30 && n < 90); }; short(); addEventListener('resize', short);
 /** In Safari on the iPhone the address keeps the key, so Add to Home Screen takes it along and the new icon opens with everything in it. */
 const carry = () => { if (KEY && !APP && /iPhone|iPad|iPod/.test(navigator.userAgent) && location.hash !== '#k=' + KEY) history.replaceState(history.state, '', location.pathname + '#k=' + KEY); };
 { const m = location.hash.match(/^#k=([\w-]+)/); // the link from QuickCal brings its key; in the Home Screen app it's then taken off the address
@@ -183,13 +195,60 @@ async function sweep() {
 
 // ---------- screens ----------
 let V = { s: 'home' }, DAY = null;
-const go = (v, how) => { leave(); V = v; if (how === 'swap') history.replaceState(v, ''); else history.pushState(v, ''); draw(); scrollTo(0, 0); toLast(); };
-addEventListener('popstate', e => { if (VIEW) return shutView(); leave(); if (dlg.open) dlg.close(); V = e.state || { s: 'home' }; draw(); if (V.s === 'trip') { scrollTo(0, 0); toLast(); } });
+/** kind: how it moves ('' not at all); left out, kindOf decides. */
+const go = (v, how, kind) => { leave(); const back = how === 'swap'; if (!back) { V.top = scrollY; history.replaceState(V, ''); } turn(kind == null ? kindOf(V, v, back) : kind, v, () => { V = v; if (back) history.replaceState(v, ''); else history.pushState(v, ''); draw(); scrollTo(0, back && v.top || 0); toLast(); hitAt(); }); };
+/** OURS: a step back that a button of the app asked for. The iPhone's own swipe from the edge has already moved the page, so that isn't done twice. */
+let OURS = 0; const goBack = () => { OURS = 1; history.back(); }; history.scrollRestoration = 'manual'; addEventListener('touchstart', () => {}, { passive: true }); // (without this the iPhone shows no :active)
+addEventListener('popstate', e => { const ours = OURS, v = e.state || { s: 'home' }; OURS = 0; if (VIEW) return shutView(ours); leave(); if (dlg.open) dlg.close(); turn(ours ? kindOf(V, v, 1) : '', v, () => { V = v; draw(); scrollTo(0, V.top || 0); toLast(); hitAt(); }); });
+const kindOf = (a, b, back) => a.s === 'map' && b.s === 'map' ? '' : b.s === 'map' ? back ? 'pop' : 'grow' : a.s === 'map' ? back ? 'shrink' : 'push' : b.s === 'find' || (a.s === 'find' && back) ? 'fade' : a.s === 'day' && b.s === 'day' && a.t === b.t ? a.y === b.y ? '' : 'side' : back ? 'pop' : 'push';
+let TURN = null, SOFT = 0, HIT = null, STILL = null; /* STILL: settled once nothing moves; heavy work, like making the map, waits for it */ const SWIFT = 'cubic-bezier(.3,.78,.1,1)', hitAt = () => { if (HIT) HIT.scrollIntoView({ block: 'center', behavior: 'instant' }); HIT = null; };
+/** What the map grows out of and goes back into: its picture on the trip page, or the photo card whose Map was tapped. */
+const seat = id => { const e = V.s === 'trip' ? app.querySelector('.mtile') : id && card(id), r = e && e.getBoundingClientRect(); return r && r.width && r.bottom > 60 && r.top < innerHeight - 30 ? { e, r } : null; };
+/**
+ * From one page to the next (owner, 2026-12-23: nothing should "just appear"), always the same way: deeper comes in from the right (push), back goes out to the right (pop), another day
+ * slides sideways (side), the map grows out of its picture (grow) and goes back into it (shrink), and writing and searching fade in (fade: the keyboard comes up meanwhile, so nothing may move).
+ * f draws the new page. It's there and works at once; only what was there before is still on its way out.
+ */
+function turn(how, v, f) {
+  if (TURN) TURN(); if (!how || CALM.matches || document.hidden) return f(); if (innerWidth > 760 && /push|pop|side/.test(how)) how = 'fade';
+  const W = innerWidth, map = $('map'), was = V, onMap = was.s === 'map', from = how === 'grow' ? seat(v.card) : null, extra = [], all = [], look = e => e.innerHTML.replace(/ aria-label="[^"]*"/g, ''), bar = [...$('nav').children].map(e => ({ e, r: e.getBoundingClientRect(), k: look(e) })); let old = map;
+  if (!onMap) { // the old page's own elements, moved aside as they are
+    const m = document.createElement('main'), rows = [...app.querySelectorAll('.strip,.strip2')].filter(e => e.scrollLeft).map(e => [e, e.scrollLeft]); old = document.createElement('div'); old.className = 'was' + (document.body.className === 'g' ? ' g' : ''); old.inert = true; m.style.marginTop = -scrollY + 'px'; m.append(...app.childNodes); m.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); old.append(m); document.body.append(old); extra.push(old); rows.forEach(([e, x]) => { e.scrollLeft = x; });
+  }
+  let still; STILL = new Promise(r => { still = r; }); SOFT = onMap; try { f(); } catch (e) { still(); extra.forEach(x => x.remove()); throw e; } finally { SOFT = 0; }
+  const run = (e, k, ms, o) => { const a = e.animate(k, { duration: ms, easing: SWIFT, fill: 'both', ...o }); all.push(a); return a; }, X = n => ({ transform: 'translateX(' + n + 'px)' }), now = V.s === 'map' ? map : app, plain = [{ opacity: 0 }, { opacity: 1 }]; let main;
+  for (let i = 0; i < 2; i++) { const n = $('nav').children[i], o = bar[i]; if (n && o && look(n) === o.k) continue; if (n && n.matches('.glass')) run(n, plain, 200);
+    if (o && o.e.matches('.glass')) { Object.assign(o.e.style, { position: 'fixed', left: o.r.left + 'px', top: o.r.top + 'px', width: o.r.width + 'px', height: o.r.height + 'px', margin: 0, pointerEvents: 'none' }); o.e.inert = true; $('nav').parentNode.append(o.e); extra.push(o.e); run(o.e, [{ opacity: 1 }, { opacity: 0 }], 140); } }
+  if (how === 'push') { app.classList.add('over'); if (onMap) map.classList.add('under'); main = run(app, [X(W), X(0)], 300); run(old, [X(0), X(-W * .28)], 300); }
+  else if (how === 'pop') { old.classList.add('top'); main = run(old, [X(0), X(W)], 280); run(now, [X(-W * .28), X(0)], 280); }
+  else if (how === 'side') {
+    old.classList.add('side'); const s = V.y > was.y ? W : -W, st = app.querySelector('.strip'), o = old.querySelector('.strip'), c = st && st.querySelector('[aria-current]'); [...old.firstChild.children].forEach(e => { if (e !== o) run(e, [X(0), X(-s)], 280); }); [...app.children].forEach(e => { if (e !== st) main = run(e, [X(s), X(0)], 280); });
+    if (st && o) { const x = st.scrollLeft; st.scrollLeft = o.scrollLeft; st.scrollTo({ left: x, behavior: 'smooth' }); } if (c) run(c, [{ backgroundColor: 'transparent' }, {}], 200, { fill: 'none' });
+  } else if (how === 'fade') { old.classList.add('top'); main = run(old, [{ opacity: 1 }, { opacity: 0 }], 180, { easing: 'ease-out' }); }
+  else { // the map: its edges go from the small picture's to the screen's, or the other way round
+    const out = how === 'shrink', s = out ? seat(was.card) : from, H = map.clientHeight, mc = map.querySelector('.mc'), o = out ? { direction: 'reverse' } : null;
+    if (!s) main = run(map, [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], out ? 180 : 220, o);
+    else {
+      const r = s.r, dx = r.left + r.width / 2 - W / 2, dy = r.top + r.height / 2 - H * .43, ms = out ? 290 : 330, ez = out ? { direction: 'reverse', easing: 'cubic-bezier(.9,0,.7,.22)' } : null, c = out ? s.e.cloneNode(true) : s.e, rows = out ? [] : [...c.querySelectorAll('.strip2')].map(e => [e, e.scrollLeft]); // (played backwards, a curve has to be turned round too)
+      main = run(map, [{ clipPath: 'inset(' + r.top + 'px ' + (W - r.right) + 'px ' + (H - r.bottom) + 'px ' + r.left + 'px round 20px)' }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], ms, ez); if (mc) run(mc, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.92)' }, { transform: 'none' }], ms, ez);
+      Object.assign(c.style, { position: 'absolute', zIndex: 5, left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, pointerEvents: 'none', animation: 'none' }); map.append(c); const hold = !out && !map.classList.contains('ready'); if (hold) c.classList.add('wait'); else extra.push(c); rows.forEach(([e, x]) => { e.scrollLeft = x; }); // (hold: the map is still to be made; its picture stays till it's there)
+      if (hold) c.style.transform = 'translate(' + -dx + 'px,' + -dy + 'px) scale(1.12)';
+      run(c, [{ transform: 'none' }, { transform: 'translate(' + -dx + 'px,' + -dy + 'px) scale(1.12)' }], ms, ez); if (!hold) run(c, [{ opacity: 1 }, { opacity: 0 }], 170, out ? { direction: 'reverse', delay: ms - 190, easing: 'linear' } : { easing: 'linear' });
+    }
+    if (out) ['.mb', '.mtop'].forEach(q => { const e = map.querySelector(q); if (e) run(e, [{ opacity: 1 }, { opacity: 0 }], 90); });
+  }
+  const end = TURN = () => { if (TURN !== end) return; TURN = null; still(); clearTimeout(late); all.forEach(a => a.cancel()); extra.forEach(e => e.remove()); app.classList.remove('over'); map.classList.remove('under'); if (MAP) MAP.gone(); }, late = setTimeout(end, 900); if (main) main.onfinish = end; else end();
+}
+/** Something taken away leaves a copy for a moment, which moves off (k); the thing itself is gone at once. */
+function bye(e, k, ms, z) {
+  const r = e && !CALM.matches && !document.hidden && e.getBoundingClientRect(); if (!r || !r.width) return; const g = e.cloneNode(true); [g, ...g.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id')); g.inert = true;
+  Object.assign(g.style, { position: 'fixed', zIndex: z || 4, translate: 'none', scale: 'none', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', maxWidth: 'none', margin: 0, animation: 'none', pointerEvents: 'none' }); document.body.append(g); const a = g.animate(k || [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .94 }], { duration: ms || 150, easing: 'ease-in', fill: 'forwards' }); a.onfinish = a.oncancel = () => g.remove();
+}
 function leave() { if (V.s === 'day' && DAY && tripOf(V.t)) trimDay(); }
 const nav = (l, r) => { $('nav').innerHTML = (l || '<i></i>') + (r ? '<div class="glass">' + r + '</div>' : ''); };
 const B = (a, i, n) => '<button data-a="' + a + '" aria-label="' + n + '">' + i + '</button>', back = n => '<div class="glass">' + B('back', I.back, n) + '</div>';
 function draw() {
-  document.body.className = V.s === 'map' ? 'm' : V.s === 'day' || V.s === 'read' ? '' : 'g'; if (V.s !== 'map' && MAP) MAP.hide();
+  document.body.className = V.s === 'map' ? 'm' : V.s === 'day' || V.s === 'read' ? '' : 'g'; if (V.s !== 'map' && MAP) MAP.hide(SOFT);
   const t = V.t && tripOf(V.t); if (V.t && (!t || t.del)) V = { s: 'home' };
   ({ home: drawHome, trip: drawTrip, day: drawDay, read: drawRead, find: drawFind, map: drawMap })[V.s](t);
 }
@@ -205,7 +264,7 @@ function mapTile(t) {
   return '<button class="mtile" data-a="map">' + (u ? '<img alt="" src="' + u + '">' : '<svg class="w" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#8fc6fc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M' + P.join('L') + '"/></svg>') + '<span>' + I.pin + 'Map</span></button>';
 }
 let TILE = {}, TT = 0;
-async function mapPic(t) { const r = await pGet('s:' + t.id); if (!r || !r.b) return; if (TILE.u && TILE.h === r.h && TILE.t === t.id) return; if (TILE.u) URL.revokeObjectURL(TILE.u); TILE = { t: t.id, h: r.h, u: URL.createObjectURL(new Blob([r.b], { type: 'image/jpeg' })) }; const e = V.s === 'trip' && V.t === t.id && app.querySelector('.mtile'); if (!e) return; const i = new Image(); i.alt = ''; i.src = TILE.u; try { await i.decode(); } catch (x) { return; } if (e.isConnected) e.firstChild.replaceWith(i); }
+async function mapPic(t) { const r = await pGet('s:' + t.id); if (!r || !r.b) return; if (TILE.u && TILE.h === r.h && TILE.t === t.id) return; if (TILE.u) URL.revokeObjectURL(TILE.u); TILE = { t: t.id, h: r.h, u: URL.createObjectURL(new Blob([r.b], { type: 'image/jpeg' })) }; const e = V.s === 'trip' && V.t === t.id && app.querySelector('.mtile'); if (!e) return; const i = new Image(); i.alt = ''; i.className = 'in'; i.src = TILE.u; try { await i.decode(); } catch (x) { return; } if (!e.isConnected) return; const old = e.firstChild, off = () => old.remove(); old.after(i); if (CALM.matches) off(); else i.addEventListener('animationend', off); }
 function mapSoon(t) { mapPic(t); clearTimeout(TT); TT = setTimeout(() => mapJs().then(m => { if (V.s === 'trip' && V.t === t.id && !VIEW && !DRAG && !picking() && app.querySelector('.mtile')) m.preview(t, () => mapPic(t)); }, () => {}), 700); }
 function drawHome() {
   const l = trips(); nav('', (l.length ? B('find', I.find, 'Search') : '') + B('settings', I.more, 'Settings'));
@@ -275,7 +334,7 @@ function drawDay(t) {
     '<div class="rest" data-a="end"></div>';
   const c = app.querySelector('[aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23;
   thumbs(); status(); weather(t, d); if (now && !C.placeLine(d)) autoHere();
-  if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } delete V.hit; }
+  if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); HIT = el; } delete V.hit; }
 }
 const photoTop = () => B('pick', I.addphoto, 'Add photos and videos');
 const photoBtn = (c, n) => '<button class="' + c + '" data-a="pick">' + (c === 'row' ? '<span>' + n + '</span>' : I.photo + n) + '</button>';
@@ -284,15 +343,15 @@ const mirror = v => v.split('\n').map((l, n) => '<p><i class="dash" data-l="' + 
 const gapHtml = (v, k, n) => '<div class="gap' + (v.trim() ? '' : ' none') + '"><div class="mir" aria-hidden="true">' + mirror(v) + '</div><textarea data-k="' + k + '" rows="1" autocapitalize="sentences" aria-label="' + esc(n) + '">' + esc(v) + '</textarea></div>';
 /** The small pictures this page doesn't have in hand yet, all at once. Redraws have them already (PIC), so nothing blinks. */
 async function thumbs() {
-  const l = [...document.querySelectorAll('[data-p]')].filter(e => !e.firstChild.firstChild); if (!l.length) return; if (PIC.size > 600) for (const [k, u] of PIC) if (u[0] === 'd') PIC.delete(k);
+  const l = [...app.querySelectorAll('[data-p]')].filter(e => !e.firstChild.firstChild); if (!l.length) return; if (PIC.size > 600) for (const [k, u] of PIC) if (u[0] === 'd') PIC.delete(k);
   const ps = new Map((V.s === 'day' ? [DAY] : daysOf(tripOf(V.t))).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps)).map(p => [p.i, p]));
   const got = await Promise.all(l.map(e => ps.has(e.dataset.p) ? PIC.get(e.dataset.p) || small(ps.get(e.dataset.p)) : ''));
-  l.forEach((e, n) => { const p = ps.get(e.dataset.p); if (got[n] && !PIC.has(e.dataset.p)) PIC.set(e.dataset.p, got[n]); if (!e.firstChild.firstChild) e.firstChild.innerHTML = got[n] ? '<img alt="" src="' + got[n] + '">' : p && p.v ? '' : FRESH.has(e.dataset.p) ? '' : I.photo; });
+  l.forEach((e, n) => { const p = ps.get(e.dataset.p); if (got[n] && !PIC.has(e.dataset.p)) PIC.set(e.dataset.p, got[n]); if (!e.firstChild.firstChild) e.firstChild.innerHTML = got[n] ? '<img alt="" class="in" src="' + got[n] + '">' : p && p.v ? '' : FRESH.has(e.dataset.p) ? '' : I.photo; });
 }
 /** A picture that's ready takes its place on the page, already decoded, so it never flashes. */
 async function tile(id, u) {
   const old = PIC.get(id); PIC.set(id, u); const im = new Image(); im.alt = ''; im.src = u; try { await im.decode(); } catch (e) { /* shown anyway */ }
-  document.querySelectorAll('[data-p="' + id + '"]').forEach(e => { if (e.dataset.sharp != null && EYE) { EYE.unobserve(e); EYE.observe(e); if (e.firstChild.firstChild) return; } e.firstChild.replaceChildren(im.cloneNode()); }); // (a large one on the trip page gets its sharp picture instead)
+  document.querySelectorAll('[data-p="' + id + '"]').forEach(e => { if (e.dataset.sharp != null && EYE) { EYE.unobserve(e); EYE.observe(e); if (e.firstChild.firstChild) return; } const i = im.cloneNode(); if (!e.firstChild.firstChild) i.className = 'in'; e.firstChild.replaceChildren(i); }); // (a large one on the trip page gets its sharp picture instead)
   if (old && old.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(old), 4000);
 }
 function drawRead(t) {
@@ -571,7 +630,18 @@ function status() { const e = $('sv'); if (!e) return; const w = FAIL && Date.no
 const conn = () => '<div class="conn"><label class="field">Your private link<input autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"></label><p class="note">In QuickCal: Settings, then Copy QuickDiary’s link.</p><div class="acts"><button class="btn main" data-a="key">Connect</button></div></div>';
 
 // ---------- sheets ----------
-const sheet = h => { $('sheet').innerHTML = h; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }, row = (a, n, c, x) => '<button class="row ' + (c || '') + '" data-a="' + a + '"' + (x || '') + '><span>' + n + '</span></button>';
+/** A sheet comes up from below; one that follows on another takes its height and slides in. */
+const sheet = h => {
+  const was = dlg.open && !CALM.matches && dlg.offsetHeight, name = () => ($('sheet').querySelector('h3') || {}).textContent, n = name(); $('sheet').innerHTML = h; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; if (!was) return;
+  dlg.animate([{ height: was + 'px' }, { height: dlg.offsetHeight + 'px' }], { duration: 220, easing: EASE }); if (n !== name()) $('sheet').animate([{ opacity: 0, transform: 'translateX(34px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
+};
+/** Closing: it's closed at once, and a copy of it goes down. */
+const shutDlg = dlg.close.bind(dlg); dlg.close = () => {
+  if (!dlg.open) return; if (CALM.matches || document.hidden) return shutDlg(); const r = dlg.getBoundingClientRect(), y = dlg.scrollTop, b = document.createElement('div'), g = dlg.cloneNode(true); [g, ...g.querySelectorAll('[id]')].forEach(e => e.removeAttribute('id')); b.className = 'dimmed'; b.inert = true; Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  shutDlg(); b.append(g); document.body.append(b); g.scrollTop = y; b.animate([{ backgroundColor: 'rgba(0,0,0,.42)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 210, fill: 'forwards' }); const a = g.animate([{ transform: 'none' }, { transform: 'translateY(105%)' }], { duration: 210, easing: 'cubic-bezier(.45,0,.9,.6)', fill: 'forwards' }); a.onfinish = a.oncancel = () => b.remove();
+};
+dlg.addEventListener('cancel', e => { e.preventDefault(); dlg.close(); });
+const row = (a, n, c, x) => '<button class="row ' + (c || '') + '" data-a="' + a + '"' + (x || '') + '><span>' + n + '</span></button>';
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 let toastT; function toast(s, stay, ms, btns) { const e = $('toast'); e.textContent = s; (btns || []).forEach(([n, f]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { e.classList.remove('on'); f(); }; e.append(b); }); e.classList.toggle('act', !!(btns && btns.length)); e.classList.toggle('on', !!s); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => { e.classList.remove('on'); }, ms || 3200); }
 const newSheet = () => sheet('<h3>New trip</h3><label class="field">Name<input id="tn" autocomplete="off" maxlength="80"></label><label class="field">First day<input id="ts" type="date" value="' + C.today() + '"></label><div class="acts"><button class="btn main" data-a="create">Start</button></div>');
@@ -593,11 +663,11 @@ const card = id => [...app.querySelectorAll('.fix')].find(e => e.dataset.id === 
 function undoable(msg, back, more) { const t = tripOf(V.t), y = V.y; toast(msg, 0, 7000, [['Undo', () => { const d = V.s === 'day' && V.t === t.id && V.y === y ? DAY : getDay(t, y); back(d); changed(t, d); }], ...(more || [])]); }
 function cutCard(id) {
   const t = tripOf(V.t), at = C.flat(DAY.items).findIndex(x => x.id === id), i = DAY.items.find(x => x.id === id); if (!i) return; const own = i.k === 'ev' && evName(i);
-  if (i.k === 'ev') (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); changed(t, DAY);
+  if (!VIEW && !card(id).matches('.held,.gone')) bye(card(id)); if (i.k === 'ev') (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); changed(t, DAY);
   undoable(i.k === 'ev' ? 'Event removed.' : i.ps.length === 1 ? (i.ps[0].v ? 'Video' : 'Photo') + ' removed.' : C.count(i.ps) + ' removed.', d => { d.hide = (d.hide || []).filter(x => x !== id); if (!d.items.some(x => x.id === id)) d.items = C.putAt(d.items, i, at); }, own ? [['Never fill it in', () => act.never({ dataset: { n: own } })]] : []);
 }
 function cutPhoto(pid) {
-  const t = tripOf(V.t), g = C.groupOf(DAY.items, pid); if (!g) return; if (g.ps.length === 1) return cutCard(g.id);
+  const t = tripOf(V.t), g = C.groupOf(DAY.items, pid); if (!g) return; if (g.ps.length === 1) return cutCard(g.id); const pic = !VIEW && app.querySelector('.pic[data-p="' + pid + '"]'); if (pic && !pic.matches('.held,.gone')) bye(pic);
   const p = g.ps.find(x => x.i === pid); DAY.items = C.dropPhoto(DAY.items, pid); saveDay(t, DAY); const e = document.querySelector('[data-p="' + pid + '"]'); if (e) keep(draw);
   undoable((p.v ? 'Video' : 'Photo') + ' removed.', d => { const h = d.items.find(x => x.id === g.id); if (h) { h.ps.push(p); C.fit(h); } else d.items = C.insert(d.items, C.fit(Object.assign({}, g, { ps: [p] }))); });
 }
@@ -640,7 +710,7 @@ function aim() {
 /** Near the top or bottom of the screen the page scrolls along. */
 function roll() { const D = DRAG; if (!D) return; const y = D.cy, b = innerHeight - 78, v = y < 120 ? (y - 120) / 9 : y > b - 90 && y < b ? (y - b + 90) / 9 : 0; if (v) { scrollBy(0, v); aim(); } D.raf = requestAnimationFrame(roll); }
 function put(go) {
-  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(), w = D.w, o = D.to; D.g.remove(); D.bin.remove();
+  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(), w = D.w, o = D.to; if (go && o && o.bin) { const b = D.bin.getBoundingClientRect(); bye(D.g, [{ opacity: .94, transform: 'none' }, { opacity: 0, transform: 'translate(' + (b.left + b.width / 2 - from.left - from.width / 2) + 'px,' + (b.top + b.height / 2 - from.top - from.height / 2) + 'px) scale(.2)' }], 200, 20); } D.g.remove(); D.bin.remove();
   if (!go || !o || o.same) { // back to where it was
     D.v.forEach(x => { x.el.style.transform = ''; }); D.cards.forEach(c => c.el.classList.remove('join')); D.slot.remove(); D.mark.remove(); w.el.classList.remove('held', 'gone'); setTimeout(() => D.page.classList.remove('drag'), CALM.matches ? 0 : 190);
     if (!CALM.matches && w.line == null) { const r = w.el.getBoundingClientRect(); w.el.animate([{ transform: 'translate(' + (from.left - r.left) + 'px,' + (from.top - r.top) + 'px) scale(' + from.width / r.width + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 200, easing: EASE }); } if (WAIT) refresh(); return;
@@ -662,26 +732,40 @@ let VIEW = null;
 function openView(pid, some, by) {
   const d = V.s === 'day' ? DAY : daysOf(tripOf(V.t)).find(x => C.groupOf(x.items, pid)), l = some || d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, i }))); VIEW = { d, l, urls: [], by, n: Math.max(0, l.findIndex(x => x.p.i === pid)) };
   const v = $('view'); v.innerHTML = '<div class="vbar"><button data-a="closeview" aria-label="Close">' + I.cut + '</button><span id="vn"></span>' + (V.s === 'day' ? '<button data-a="cutview" aria-label="Remove this photo">' + I.bin + '</button>' : '<i style="width:44px"></i>') + '</div><div id="vrow">' + l.map(() => '<div class="slide"></div>').join('') + '</div><p id="vcap"></p>';
-  v.hidden = false; app.inert = $('nav').inert = $('map').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; showSlide(); history.pushState(V, ''); v.getAnimations().forEach(a => a.cancel()); if (!CALM.matches) { v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }); r.animate([{ scale: .96 }, { scale: 1 }], { duration: 180, easing: EASE }); }
+  const bars = () => [v.querySelector('.vbar'), $('vcap')], home = CALM.matches ? null : homeOf(VIEW, pid); v.getAnimations().forEach(a => a.cancel()); v.className = v.style.pointerEvents = v.style.background = '';
+  v.hidden = false; app.inert = $('nav').inert = $('map').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; if (home) VIEW.fly = { h: home, n: VIEW.n }; showSlide(); history.pushState(V, '');
+  if (!CALM.matches) { v.animate([{ background: 'rgba(0,0,0,0)' }, { background: '#000' }], { duration: 220, easing: 'ease-out' }); bars().forEach(b => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); if (!home) r.animate([{ opacity: 0, scale: .94 }, { opacity: 1, scale: 1 }], { duration: 200, easing: EASE }); }
   // swiping down: the picture goes with your finger, what's behind shows through, and letting go sends it back to where it came from
-  let H = null; const bars = () => [v.querySelector('.vbar'), $('vcap')], back = () => { const h = H; H = null; if (!h || !h.on) return; const e = h.e, t = e.style.transform; e.style.transform = ''; v.style.background = ''; bars().forEach(b => { b.style.opacity = ''; }); if (!CALM.matches) { e.animate([{ transform: t }, { transform: 'none' }], { duration: 220, easing: EASE }); v.animate([{ background: 'rgba(0,0,0,' + h.dark + ')' }, { background: '#000' }], { duration: 220 }); } };
+  let H = null; const back = () => { const h = H; H = null; if (!h || !h.on) return; const e = h.e, t = e.style.transform; e.style.transform = ''; v.style.background = ''; bars().forEach(b => { b.style.opacity = ''; }); const S = VIEW; if (S) S.hold = 0; if (CALM.matches) rest(S); else { const a = e.animate([{ transform: t }, { transform: 'none' }], { duration: 220, easing: EASE }); a.onfinish = a.oncancel = () => rest(S); v.animate([{ background: 'rgba(0,0,0,' + h.dark + ')' }, { background: '#000' }], { duration: 220 }); } };
   v.onpointerdown = e => { if (!e.isPrimary) return back(); if (e.target.closest('button') || (visualViewport && visualViewport.scale > 1.05)) return; H = { id: e.pointerId, x: e.clientX, y: e.clientY, ly: e.clientY, lt: e.timeStamp, v: 0 }; };
   v.onpointermove = e => {
-    const h = H; if (!h || e.pointerId !== h.id || !VIEW) return; const dx = e.clientX - h.x, dy = e.clientY - h.y; if (!h.on) { if (Math.hypot(dx, dy) < 7) return; if (dy <= Math.abs(dx)) { H = null; return; } h.on = 1; h.e = $('vrow').children[VIEW.n]; h.e.style.transformOrigin = h.x + 'px ' + h.y + 'px'; try { v.setPointerCapture(h.id); } catch (x) { /* a mouse does without */ } }
+    const h = H; if (!h || e.pointerId !== h.id || !VIEW) return; const dx = e.clientX - h.x, dy = e.clientY - h.y; if (!h.on) { if (Math.hypot(dx, dy) < 7) return; if (dy <= Math.abs(dx)) { H = null; return; } h.on = VIEW.hold = 1; bring(VIEW); h.e = $('vrow').children[VIEW.n]; fly(h.e); h.e.style.transformOrigin = h.x + 'px ' + h.y + 'px'; try { v.setPointerCapture(h.id); } catch (x) { /* a mouse does without */ } }
     const dt = e.timeStamp - h.lt; if (dt > 0) { h.v = h.v * .4 + (e.clientY - h.ly) / dt * .6; h.ly = e.clientY; h.lt = e.timeStamp; } const p = Math.max(0, Math.min(1, dy / (innerHeight * .6))); h.dy = dy; h.dark = (1 - p * .95).toFixed(3); h.e.style.transform = 'translate(' + dx + 'px,' + (dy < 0 ? dy / 4 : dy) + 'px) scale(' + (1 - p * .42) + ')'; v.style.background = 'rgba(0,0,0,' + h.dark + ')'; bars().forEach(b => { b.style.opacity = Math.max(0, 1 - p * 5); });
   };
-  v.onpointerup = e => { const h = H; if (!h || !h.on || e.pointerId !== h.id) { H = null; return; } if (e.timeStamp - h.lt > 90) h.v = 0; if (h.dy > 90 || (h.v > .45 && h.dy > 16)) { H = null; VIEW.drop = h; history.back(); } else back(); }; v.onpointercancel = back;
+  v.onpointerup = e => { const h = H; if (!h || !h.on || e.pointerId !== h.id) { H = null; return; } if (e.timeStamp - h.lt > 90) h.v = 0; if (h.dy > 90 || (h.v > .45 && h.dy > 16)) { H = null; VIEW.drop = h; goBack(); } else back(); }; v.onpointercancel = back;
 }
+/** A slide's picture as it fills the screen (full), and the same picture lying exactly over a small one (at). It grows from one to the other, and back. */
+function frameOf(e, h) {
+  const W = e.clientWidth, H = e.clientHeight, pic = e.querySelector('canvas') || [...e.querySelectorAll('img')].pop(), w = pic && (pic.naturalWidth || pic.width) || W, k = pic && (pic.naturalHeight || pic.height) || H, f = Math.min(W / w, H / k), cw = w * f, ch = k * f, full = { transformOrigin: '0 0', transform: 'translate(0px,0px) scale(1)', clipPath: 'inset(' + (H - ch) / 2 + 'px ' + (W - cw) / 2 + 'px round 0px)' }; if (!h) return { full };
+  const r = h.r, s = Math.max(r.width / cw, r.height / ch); return { full, at: { transformOrigin: '0 0', transform: 'translate(' + (r.left + r.width / 2 - W / 2 * s) + 'px,' + (r.top + r.height / 2 - H / 2 * s) + 'px) scale(' + s + ')', clipPath: 'inset(' + (H - r.height / s) / 2 + 'px ' + (W - r.width / s) / 2 + 'px round ' + h.round / s + 'px)' } };
+}
+/** While the picture is in the air, its small one isn't there. */
+const fly = e => { $('view').classList.add('fly'); e.classList.add('me'); }, rest = S => { if (VIEW !== S || S.hold) return; const v = $('view'); v.classList.remove('fly'); v.querySelectorAll('.me').forEach(e => e.classList.remove('me')); };
+const hush = (h, ms) => h.e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ms });
+/** The picture you touched grows to the whole screen. If the sharp one came in later and has another shape, its edges open up after that. */
+function rise(S, e, h) { fly(e); const k = frameOf(e, h), a = e.animate([k.at, k.full], { duration: 280, easing: EASE }); hush(h, 260); a.oncancel = () => rest(S); a.onfinish = () => { rest(S); const n = frameOf(e).full.clipPath; if (VIEW === S && n !== k.full.clipPath) e.animate([{ clipPath: k.full.clipPath }, { clipPath: n }], { duration: 140, easing: EASE }); }; }
+/** You swiped on to a photo that isn't in sight on the page: the page goes there, unseen, so the photo has a place to go back to. */
+function bring(S) { const x = S.l[S.n], e = x && V.s !== 'map' && !homeOf(S, x.p.i) && app.querySelector('.pic[data-p="' + x.p.i + '"]'); if (e && e.offsetWidth) e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); }
 /** Where a picture is on the page behind: its pin on the map, or its small picture. */
 function homeOf(S, pid) {
-  const seen = e => { const r = e && e.getBoundingClientRect(); return r && r.width > 8 && r.bottom > 60 && r.top < innerHeight - 20 && r.right > 10 && r.left < innerWidth - 10 ? r : null; }, own = [...document.querySelectorAll('[data-p="' + pid + '"]')].filter(e => !e.closest('[hidden]')).map(seen).find(Boolean), pin = V.s === 'map' && MAP ? seen(MAP.pinOf(pid)) : null; return S.by === 'pin' ? pin || own : own || pin;
+  const seen = b => { const e = b && (b.firstElementChild || b), r = e && e.getBoundingClientRect(), round = x => parseFloat(getComputedStyle(x).borderRadius) || 0; return r && r.width > 8 && r.bottom > 60 && r.top < innerHeight - 20 && r.right > 10 && r.left < innerWidth - 10 ? { e, r, round: round(e) || round(b) } : null; }, own = [...document.querySelectorAll('[data-p="' + pid + '"]')].filter(e => !e.closest('[hidden],.was')).map(seen).find(Boolean), pin = V.s === 'map' && MAP ? seen(MAP.pinOf(pid)) : null; return S.by === 'pin' ? pin || own : own || pin;
 }
 async function showSlide() {
-  const S = VIEW, x = S.l[S.n]; $('vn').textContent = S.l.length > 1 ? S.n + 1 + ' of ' + S.l.length : ''; const cap = [C.fmtTime(x.p.s / 60), x.i.name || x.i.pl, x.p.v ? C.fmtLen(x.p.v) + ' video' : ''].filter(Boolean).join(' · '); $('vcap').textContent = cap; clearInterval(S.play);
+  const S = VIEW, x = S.l[S.n]; $('vn').textContent = S.l.length > 1 ? S.n + 1 + ' of ' + S.l.length : ''; const cap = [C.fmtTime(x.p.s / 60), x.i.name || x.i.pl, x.p.v ? C.fmtLen(x.p.v) + ' video' : ''].filter(Boolean).join(' · '); $('vcap').textContent = cap; if (S.on != null && S.on !== S.n && !CALM.matches) $('vcap').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); S.on = S.n; clearInterval(S.play);
   await Promise.all([S.n, S.n + 1, S.n - 1].map(async n => {
     const e = $('vrow') && $('vrow').children[n], y = S.l[n]; if (!e || !y || e.dataset.on) return; e.dataset.on = 1; const alt = (y.p.v ? 'Video' : 'Photo') + ' from ' + C.fmtTime(y.p.s / 60);
-    const show = async u => { const s = new Image(); s.alt = alt; s.src = u; try { await s.decode(); } catch (q) { /* shown anyway */ } if (VIEW === S) e.replaceChildren(s); }, id = y.p.i;
-    const wait = setTimeout(() => { if (PIC.has(id) && !e.firstChild) show(PIC.get(id)); }, 140), f = (!y.p.v && FRESH.get(id)) || await pGet('f:' + id); clearTimeout(wait); if (VIEW !== S) return;
+    const show = async u => { const s = new Image(); s.alt = alt; s.src = u; try { await s.decode(); } catch (q) { /* shown anyway */ } if (VIEW !== S) return; const old = [...e.children], F = S.fly, off = () => old.forEach(x => x.remove()); e.append(s); if (F && F.n === n) { S.fly = null; off(); rise(S, e, F.h); } else if (old.length && !CALM.matches) s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }).onfinish = off; else off(); }, id = y.p.i;
+    const wait = setTimeout(() => { if (PIC.has(id) && !e.firstChild) show(PIC.get(id)); }, S.fly && S.fly.n === n ? 60 : 140), f = (!y.p.v && FRESH.get(id)) || await pGet('f:' + id); clearTimeout(wait); if (VIEW !== S) return;
     if (f) { const u = URL.createObjectURL(f instanceof Blob ? f : new Blob([f], { type: 'image/jpeg' })); S.urls.push(u); await show(u); } else { y.lo = 1; const k = PIC.get(id) || await small(y.p); if (k && VIEW === S) await show(k); } }));
   if (VIEW !== S || S.l[S.n] !== x) return; if (x.p.v) return playFilm(S, x, cap); if (x.lo) $('vcap').textContent = cap + '. This is only a small preview. Add this photo again with the button at the top right to see it sharp.';
 }
@@ -691,17 +775,18 @@ async function playFilm(S, x, cap) {
   const im = await Promise.all(m.fr.map(async b => { const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })), i = new Image(); S.urls.push(u); i.src = u; try { await i.decode(); } catch (e) { return null; } return i; })), l = im.filter(Boolean); if (VIEW !== S || S.l[S.n] !== x || !l.length) return;
   const e = $('vrow').children[S.n]; let c = e.querySelector('canvas'), n = 0; if (!c) { c = document.createElement('canvas'); c.width = l[0].naturalWidth; c.height = l[0].naturalHeight; e.append(c); } const g = c.getContext('2d'), step = () => { g.drawImage(l[n], 0, 0); n = (n + 1) % l.length; }; step(); clearInterval(S.play); if (!CALM.matches) S.play = setInterval(step, m.ms);
 }
-function shutView() {
-  const S = VIEW, v = $('view'); if (!S) return; VIEW = null; clearInterval(S.play); app.inert = $('nav').inert = $('map').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day' && (S.cut || WAIT)) { WAIT = false; keep(draw); }
-  const end = () => { if (VIEW) return; S.urls.forEach(u => URL.revokeObjectURL(u)); v.hidden = true; v.innerHTML = ''; v.style.background = ''; }; if (CALM.matches) return end();
-  if (S.drop) { // let go: from where your finger left it, onto its spot (or on down, when that isn't in sight)
-    const h = S.drop, e = h.e, W = e.clientWidth, H = e.clientHeight, r = e.getBoundingClientRect(), pic = e.querySelector('canvas') || e.querySelector('img'), w = pic && (pic.naturalWidth || pic.width) || W, k = pic && (pic.naturalHeight || pic.height) || H, f = Math.min(W / w, H / k), cw = w * f, ch = k * f, s0 = r.width / W, to = homeOf(S, S.l[S.n].p.i); v.style.pointerEvents = 'none'; e.style.transformOrigin = '0 0'; e.style.transform = 'none';
-    const s1 = to ? Math.max(to.width / cw, to.height / ch) : s0 * .8, x1 = to ? to.left + to.width / 2 - W / 2 * s1 : r.left + r.width * .1, y1 = to ? to.top + to.height / 2 - H / 2 * s1 : innerHeight + 40, cut = to ? 'inset(' + (H - to.height / s1) / 2 + 'px ' + (W - to.width / s1) / 2 + 'px round ' + 13 / s1 + 'px)' : 'inset(0 0 0 0 round 0px)', ms = to ? 260 : 220;
-    v.animate([{ background: 'rgba(0,0,0,' + h.dark + ')' }, { background: 'rgba(0,0,0,0)' }], { duration: ms * .8, fill: 'forwards' }); const a = e.animate([{ transform: 'translate(' + r.left + 'px,' + r.top + 'px) scale(' + s0 + ')', clipPath: 'inset(' + (H - ch) / 2 + 'px ' + (W - cw) / 2 + 'px round 0px)' }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(' + s1 + ')', clipPath: cut }], { duration: ms, easing: to ? 'cubic-bezier(.25,.8,.3,1)' : 'ease-in', fill: 'forwards' });
-    const done = () => { v.style.pointerEvents = ''; if (!VIEW) { end(); v.getAnimations().forEach(x => x.cancel()); } }; a.onfinish = done; a.oncancel = done; return;
-  } const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => { end(); a.cancel(); }; a.oncancel = () => S.urls.forEach(u => URL.revokeObjectURL(u));
+function shutView(ours) {
+  const S = VIEW, v = $('view'), drop = S && S.drop; if (!S) return; if (ours && !drop) bring(S); VIEW = null; clearInterval(S.play); app.inert = $('nav').inert = $('map').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day' && (S.cut || WAIT)) { WAIT = false; keep(draw); }
+  const end = () => { if (VIEW) return; S.urls.forEach(u => URL.revokeObjectURL(u)); v.getAnimations().forEach(x => x.cancel()); v.hidden = true; v.innerHTML = ''; v.className = v.style.background = v.style.pointerEvents = ''; }; if (CALM.matches || !(ours || drop)) return end();
+  // from where it is now (your finger may have moved it) onto its small picture; when that isn't in sight, on down or away
+  const e = $('vrow').children[S.n], x = S.l[S.n], to = e && x && homeOf(S, x.p.i), dark = drop ? drop.dark : 1, last = o => ({ fill: 'forwards', ...o }); v.style.pointerEvents = 'none'; if (!drop) [v.querySelector('.vbar'), $('vcap')].forEach(b => b.animate([{ opacity: 1 }, { opacity: 0 }], last({ duration: 90 }))); let main;
+  if (to || (e && drop)) {
+    const r = e.getBoundingClientRect(), W = e.clientWidth, s0 = r.width / W, ms = to ? 270 : 220; e.getAnimations().forEach(x => x.cancel()); e.style.transform = 'none'; fly(e); const k = frameOf(e, to), from = { ...k.full, transform: 'translate(' + r.left + 'px,' + r.top + 'px) scale(' + s0 + ')' }, down = { transformOrigin: '0 0', transform: 'translate(' + (r.left + r.width * .1) + 'px,' + (innerHeight + 40) + 'px) scale(' + s0 * .8 + ')', clipPath: k.full.clipPath };
+    v.animate([{ background: 'rgba(0,0,0,' + dark + ')' }, { background: 'rgba(0,0,0,0)' }], last({ duration: ms * .8 })); main = e.animate([from, to ? k.at : down], last({ duration: ms, easing: to ? 'cubic-bezier(.25,.8,.3,1)' : 'ease-in' })); if (to) hush(to, ms - 10);
+  } else { v.animate([{ background: '#000' }, { background: 'rgba(0,0,0,0)' }], last({ duration: 170 })); main = $('vrow').animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .92 }], last({ duration: 150, easing: 'ease-in' })); }
+  main.onfinish = main.oncancel = end;
 }
-addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
+addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') goBack(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
 const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Everything you write is saved on this ' + DEV + ' as you type, and a few seconds later in your own Google account, in a Sheet called QuickDiary.</p><p class="note net">' + netLine() + '</p>' : 'Everything you write is only on this ' + DEV + ' so far. Connect it once and it also saves in your own Google account by itself, and your calendar fills in.</p>') +
   (!KEY || /key/.test(NET + ERR) ? conn() : '') + '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') + row('mylink', 'Copy this diary’s link') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label></div>' +
   (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The larger ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + '. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search on the map: Photon by komoot. Town names: GeoNames (CC BY 4.0). Airports: OurAirports. Outlines: Natural Earth. Weather: Open-Meteo.com (CC BY 4.0).</p>');
@@ -728,10 +813,10 @@ async function restore(f) {
 }
 let armed = 0;
 const act = {
-  back() { if (V.s === 'map' && MAP && MAP.back()) return; if (V.map) return history.back(); if (V.s === 'day' || V.s === 'read' || V.s === 'map') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
-  pick() { towns(); if (dlg.open) dlg.close(); PICK = { t: V.t, at: Date.now() }; $('pick').click(); }, map() { go({ s: 'map', t: V.t }); }, mapat(b) { go({ s: 'map', t: V.t, at: b.closest('.fix').dataset.id, map: 1 }); }, find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
+  back() { if (V.s === 'map' && MAP && MAP.back()) return; if (V.map) return goBack(); if (V.s === 'day' || V.s === 'read' || V.s === 'map') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
+  pick() { towns(); if (dlg.open) dlg.close(); PICK = { t: V.t, at: Date.now() }; $('pick').click(); }, map() { go({ s: 'map', t: V.t }); }, mapat(b) { const id = b.closest('.fix').dataset.id; go({ s: 'map', t: V.t, at: id, card: id, map: 1 }); }, find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
   trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
-  write() { go({ s: 'day', t: V.t, y: C.today() }); act.end(); const a = app.querySelectorAll('.gap textarea'), b = a[a.length - 1].getBoundingClientRect().bottom; scrollBy({ top: b - innerHeight * .42, behavior: 'instant' }); },
+  write() { go({ s: 'day', t: V.t, y: C.today() }, '', 'fade'); act.end(); const a = app.querySelectorAll('.gap textarea'), b = a[a.length - 1].getBoundingClientRect().bottom; scrollBy({ top: b - innerHeight * .42, behavior: 'instant' }); },
   hit(b) { go({ s: 'day', t: b.dataset.t, y: b.dataset.y, hit: b.dataset.h }); },
   create() { const n = $('tn').value.trim(), s = $('ts').value || C.today(); if (!n) { $('tn').focus(); return toast('Give the trip a name.'); } const t = { id: uid(), name: n, start: s }; saveTrip(t); dlg.close(); calendar(1); go(active(t) ? { s: 'day', t: t.id, y: C.today() } : { s: 'trip', t: t.id }); },
   import() {
@@ -742,8 +827,8 @@ const act = {
   },
   here, end() { const a = app.querySelectorAll('.gap textarea'), x = a[a.length - 1]; x.focus(); if (x.value && !/\n$/.test(x.value)) { x.setSelectionRange(x.value.length, x.value.length); if (!document.execCommand('insertText', false, '\n')) { x.value += '\n'; x.dispatchEvent(new Event('input', { bubbles: true })); } } },
   daysize() { DAYS = DAYS === 'small' ? 'large' : 'small'; store.set('days', DAYS); keep(draw); }, fold(b) { const c = b.closest('.fix'), id = c.dataset.id; SMALL.ex = SMALL.ex.includes(id) ? SMALL.ex.filter(x => x !== id) : [...SMALL.ex, id]; folds(c); }, foldall() { SMALL = { all: anyBig(), ex: [] }; folds(); },
-  see(b) { const s = b.closest('.small'); openView((s ? s.querySelector('.pic') : b.parentNode).dataset.p); }, closeview() { history.back(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
-  cutview() { const S = VIEW, p = S.l[S.n].p.i; S.cut = 1; cutPhoto(p); S.l.splice(S.n, 1); if (!S.l.length) return history.back(); $('vrow').children[S.n].remove(); S.n = Math.min(S.n, S.l.length - 1); $('vrow').scrollLeft = S.n * $('vrow').clientWidth; showSlide(); },
+  see(b) { const s = b.closest('.small'); openView((s ? s.querySelector('.pic') : b.parentNode).dataset.p); }, closeview() { goBack(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
+  cutview() { const S = VIEW, p = S.l[S.n].p.i; S.cut = 1; cutPhoto(p); S.l.splice(S.n, 1); if (!S.l.length) return goBack(); const r = $('vrow'), end = S.n === S.l.length; bye(r.children[S.n], [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .86 }], 150, 8); r.children[S.n].remove(); S.n = Math.min(S.n, S.l.length - 1); r.scrollLeft = S.n * r.clientWidth; if (!CALM.matches) r.children[S.n].animate([{ transform: 'translateX(' + (end ? -1 : 1) * r.clientWidth + 'px)' }, { transform: 'none' }], { duration: 260, easing: EASE }); S.on = null; showSlide(); },
   calset: calSheet, never(b) { const n = C.fold(b.dataset.n).trim(); if (!SET.never.includes(n)) SET.never.push(n); saveSet(); if (dlg.open) dlg.close(); else if (V.s === 'day' && !typing()) { WAIT = false; keep(draw); } toast('It won’t fill in again. To undo: ⋯, What fills in from your calendar.', 0, 5000); }, allow(b) { SET.never = SET.never.filter(x => x !== b.dataset.n); saveSet(); calSheet(); },
   allday() { sheet('<h3>All-day events</h3><div class="list">' + DAY.all.map(n => row('never', 'Never show “' + esc(n) + '”', 'red', ' data-n="' + esc(n) + '"')).join('') + row('calset', 'What fills in from your calendar') + '</div>'); },
   place() { sheet('<h3>Where were you?</h3><label class="field">Place<input id="pl" autocomplete="off" value="' + esc(C.placeLine(DAY)) + '"></label><div class="acts"><button class="btn main" data-a="setplace">Save</button></div>'); },
@@ -774,7 +859,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 measure(); ATOPEN = inUse(); setTimeout(sweep, 4000); setTimeout(halfway, 900); setTimeout(slim, 7000);
 function tonight() { const t = trips().find(active); V = { s: 'home' }; history.replaceState(V, ''); if (t) { V = { s: 'day', t: t.id, y: C.today() }; history.replaceState({ s: 'trip', t: t.id }, ''); history.pushState(V, ''); } draw(); }
 carry(); tonight();
-let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap'); } calendar(); sync(); };
+let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap', ''); } calendar(); sync(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) sync('out'); else wake(); }); addEventListener('offline', netShow); addEventListener('online', () => { sync(); calendar(); if (V.s === 'day' && DAY) weather(tripOf(V.t), DAY); }); wake();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('big'), 5000)).catch(() => {});

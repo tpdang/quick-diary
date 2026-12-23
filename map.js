@@ -29,8 +29,10 @@ function make() {
     night.addEventListener('change', () => { map.setStyle(style(night.matches, BASE, lines()), { diff: false }); map.once('style.load', () => { clearPins(); if (on) { cards(); mark(); pins(); } }); });
     addEventListener('online', () => { flat(0); try { map.refreshTiles('omt'); } catch (e) { /* not drawn yet */ } });
     map.on('style.load', arrow); await new Promise(r => map.once('style.load', r)); noMap = ''; return map;
-  })().catch(e => { MAPS = null; noMap = 'The map can’t be drawn on this device.'; if (on) say(noMap); throw e; }));
+  })().catch(e => { MAPS = null; noMap = 'The map can’t be drawn on this device.'; ready(1); if (on) say(noMap); throw e; }));
 }
+/** It's drawn: it fades in, and the small picture that stood in for it goes. */
+function ready(no) { if (!no && on) box.classList.add('ready'); box.querySelectorAll('.wait').forEach(e => { if (CALM.matches || !on) return e.remove(); e.classList.remove('wait'); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = () => e.remove(); }); }
 /** The arrowheads that sit along the line, pointing the way you went: one in each day's color. */
 function arrow() { for (let n = 1; n <= 12; n++) head(S.dayColor(n, night.matches)); }
 function head(col) {
@@ -60,9 +62,9 @@ const owner = z => own[z] || (own[z] = (() => { const o = new Int32Array(pn.leng
 
 // ---------- pictures as pins: groups that split as you come closer ----------
 const PINS = new Map(); let ZW = 0;
-const clearPins = () => { PINS.forEach(p => p.m.remove()); PINS.clear(); };
+const clearPins = soft => { PINS.forEach(p => { if (!soft || CALM.matches) return p.m.remove(); p.e.firstChild.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: .8 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).onfinish = () => p.m.remove(); }); PINS.clear(); };
 function pins() {
-  if (!map || !lev.length || !(on || snap)) return; if (play || pick) return clearPins(); const zoom = map.getZoom(), z = clamp(Math.floor(zoom + .1), 0, S.TOP), W = box.clientWidth, H = box.clientHeight, c = S.merc(map.getCenter().toArray()), px = 512 * 2 ** zoom, far = Math.max(W, H) * (map.getPitch() > 35 ? 1.7 : 1) / px; let l = lev[z];
+  if (!map || !lev.length || !(on || snap)) return; if (play || pick) return clearPins(1); const zoom = map.getZoom(), z = clamp(Math.floor(zoom + .1), 0, S.TOP), W = box.clientWidth, H = box.clientHeight, c = S.merc(map.getCenter().toArray()), px = 512 * 2 ** zoom, far = Math.max(W, H) * (map.getPitch() > 35 ? 1.7 : 1) / px; let l = lev[z];
   if (zoom > 2.5) l = l.filter(k => { let dx = Math.abs(k.x - c[0]); dx = Math.min(dx, 1 - dx); return dx < far && Math.abs(k.y - c[1]) < far; });
   if (l.length > 90) l = l.map(k => [Math.hypot(k.x - c[0], k.y - c[1]) - (k.n > 1 ? .2 / px * Math.min(400, k.n) : 0), k]).sort((a, b) => a[0] - b[0]).slice(0, 90).map(x => x[1]);
   const now = new Set(l.map(k => k.id)), was = ZW, calm = CALM.matches || was === z || snap; ZW = z; const at = k => S.unmerc([k.x, k.y]), spot = a => map.project(a);
@@ -76,7 +78,7 @@ function pin(c) {
   e.onclick = x => { x.stopPropagation(); tap(c); }; return { c, e, name, m: new L.Marker({ element: e, anchor: 'center', opacityWhenCovered: '0', subpixelPositioning: true }) };
 }
 /** Puts a photo's small picture into its frame (<… data-p><span>). */
-async function face(e) { const id = e.dataset.p, p = PS.get(id); if (!e.firstChild || e.firstChild.firstChild) return; let u = PIC.get(id); if (!u && p) { u = await small(p); if (u && !PIC.has(id)) PIC.set(id, u); } if (e.firstChild.firstChild) return; if (!u) { if (!FRESH.has(id)) e.firstChild.innerHTML = I.photo; return; } const i = new Image(); i.alt = ''; i.src = u; i.decoding = 'async'; e.firstChild.replaceChildren(i); }
+async function face(e) { const id = e.dataset.p, p = PS.get(id); if (!e.firstChild || e.firstChild.firstChild) return; let u = PIC.get(id); const late = !u; if (!u && p) { u = await small(p); if (u && !PIC.has(id)) PIC.set(id, u); } if (e.firstChild.firstChild) return; if (!u) { if (!FRESH.has(id)) e.firstChild.innerHTML = I.photo; return; } const i = new Image(); i.alt = ''; if (late) i.className = 'in'; i.src = u; i.decoding = 'async'; e.firstChild.replaceChildren(i); }
 const holds = (c, k) => c.n === 1 ? c.top === k : (c.all || (c.all = new Set(S.leaves(c)))).has(k), inside = c => c.sl || (c.sl = new Set(S.leaves(c).map(k => pn[k].i)));
 /** What the pins say about the order. The frame has the day's color (a group over several days: all of theirs, and no number). Each day's places count 1, 2, 3 (a group over some of them says "1–3"; when one place falls
  *  apart into several pins, its first has the number). In a day the other days are faint, and up close each has its time. The moment you're at stands out. */
@@ -159,7 +161,7 @@ function run(P, ms, f) { return new Promise((ok, no) => { let t = 0, last = 0; c
 const stageView = pts => { const H = box.clientHeight, r = S.reach(pts); if (!r) return null; const R = Math.min(box.clientWidth * .36, H * .2), cos = Math.max(.15, Math.cos(r.at[1] * Math.PI / 180)), z = clamp(Math.log2(2 * Math.PI * R * cos / (512 * Math.sin(Math.max(Math.min(r.deg, 80) * Math.PI / 180, 1e-6)))), .6, 15.2); return { at: r.at, z, r: r.deg }; };
 async function start() {
   if (play || sl.length < 2) return; shut(); try { await make(); } catch (e) { return; } const st = S.film(sl, 30), P = play = { st, n: -1, done: 0, hold: false, go: null, urls: [], bear: 0, cut: 1 }; if (!st.length) { play = null; return; }
-  box.classList.add('playing'); q('.mplay').hidden = false; $('nav').inert = true; document.querySelector('nav').classList.add('gone'); clearPins(); map.stop(); map.dragPan.disable(); map.scrollZoom.disable(); map.touchZoomRotate.disable(); map.doubleClickZoom.disable(); map.keyboard.disable(); hold(false);
+  box.classList.add('playing'); q('.mplay').getAnimations().forEach(a => a.cancel()); q('.mbig').hidden = true; q('.mframe').replaceChildren(); q('.mplay').hidden = false; $('nav').inert = true; document.querySelector('nav').classList.add('gone'); clearPins(1); map.stop(); map.dragPan.disable(); map.scrollZoom.disable(); map.touchZoomRotate.disable(); map.doubleClickZoom.disable(); map.keyboard.disable(); hold(false);
   const len = st.reduce((a, i) => a + dwell(sl[i]) + 1500, 0); P.cut = clamp(150e3 / len, .62, 1); const ds = [...new Set(st.map(i => sl[i].y))]; P.ds = ds; q('.mprog').innerHTML = ds.map(() => '<i><u></u></i>').join('');
   map.getSource('spots').setData({ type: 'FeatureCollection', features: sl.flatMap((s, i) => s.at ? [{ type: 'Feature', properties: { i, c: tint(s) }, geometry: { type: 'Point', coordinates: s.at } }] : []) }); try { P.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* fine without */ }
   if (play !== P) return; mark(); reel(P);
@@ -217,19 +219,19 @@ function hold(y) { if (!play || play.over) return; play.hold = y; q('.mplay').cl
 /** To the moment before or after. */
 function skip(d) { const P = play; if (!P) return; P.go = clamp(Math.min(P.n, P.st.length) + d, 0, P.st.length); if (P.hold) hold(false); if (P.over) { P.over = 0; const k = P.go; P.go = null; P.n = k - 1; P.last = k ? P.st[k - 1] : null; P.done = P.last || 0; P.quick = 1; caption(null); q('.mplay').classList.remove('ctl'); mark(); reel(P); } }
 function end() {
-  const P = play; if (!P) return; play = null; if (P.lock) P.lock.release().catch(() => {}); box.classList.remove('playing'); q('.mplay').hidden = true; q('.mplay').classList.remove('ctl'); q('.mbig').hidden = true; q('.mhead').hidden = true; q('.mframe').replaceChildren(); caption(null); $('nav').inert = false; document.querySelector('nav').classList.remove('gone'); map.dragPan.enable(); map.scrollZoom.enable(); map.touchZoomRotate.enable(); map.doubleClickZoom.enable(); map.keyboard.enable(); setTimeout(() => P.urls.forEach(u => URL.revokeObjectURL(u)), 500);
+  const P = play; if (!P) return; play = null; if (P.lock) P.lock.release().catch(() => {}); box.classList.remove('playing'); const m = q('.mplay'), off = () => { if (play) return; m.hidden = true; m.getAnimations().forEach(a => a.cancel()); q('.mbig').hidden = true; q('.mframe').replaceChildren(); }; m.classList.remove('ctl'); q('.mhead').hidden = true; caption(null); if (CALM.matches) off(); else m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = off; $('nav').inert = false; document.querySelector('nav').classList.remove('gone'); map.dragPan.enable(); map.scrollZoom.enable(); map.touchZoomRotate.enable(); map.doubleClickZoom.enable(); map.keyboard.enable(); setTimeout(() => P.urls.forEach(u => URL.revokeObjectURL(u)), 500);
   const i = P.over || P.n < 0 ? 0 : P.st[Math.min(P.n, P.st.length - 1)]; cur = -1; choose(i); railTo(i, 1); pins();
 }
 
 // ---------- putting a moment on the map ----------
 const lost = () => sl.filter(s => (s.k === 'ph' || s.k === 'ev') && !s.at);
 function picker(key) {
-  const s = sl.find(x => x.key === key); if (!s) return history.back(); if (!pick || pick.key !== key) { pick = { key, s }; shut(); clearPins(); box.classList.add('picking'); const e = q('.mpick'), left = lost(), same = left.filter(x => x.y === s.y && x !== s).length, lead = s.ps.length ? C.highlights({ items: [{ k: 'ph', ps: s.ps }] }, 4) : [];
-    e.innerHTML = '<div class="mwho">' + (lead.length ? '<span class="mst">' + lead.map(p => '<span class="mpic" data-p="' + p.i + '"><span></span></span>').join('') + '</span>' : '<span class="mico">' + I.cal + '</span>') + '<span class="mt"><small>' + when(s) + '</small><b>' + esc(title(s)) + '</b></span></div><div class="msug"></div><div class="macts"><button class="btn main" data-a="mapset">Set place</button>' + (same && !s.at ? '<button class="btn" data-a="mapsetall">All of ' + dayName(s) + '</button>' : '') + (left.length > 1 && !s.at ? '<button class="btn" data-a="mapskip">Skip</button>' : '') + '</div>'; e.hidden = false; document.documentElement.style.setProperty('--ph', e.offsetHeight + 'px'); e.querySelectorAll('[data-p]').forEach(face); q('.mfind').hidden = false; q('.mfind input').value = ''; found([]); q('.mbull').hidden = false; pick.name = ''; suggest(s);
+  const s = sl.find(x => x.key === key); if (!s) return goBack(); if (!pick || pick.key !== key) { const more = !!pick || !q('.mpick').hidden; pick = { key, s }; shut(); clearPins(1); box.classList.add('picking'); const e = q('.mpick'), left = lost(), same = left.filter(x => x.y === s.y && x !== s).length, lead = s.ps.length ? C.highlights({ items: [{ k: 'ph', ps: s.ps }] }, 4) : [];
+    e.innerHTML = '<div class="mwho">' + (lead.length ? '<span class="mst">' + lead.map(p => '<span class="mpic" data-p="' + p.i + '"><span></span></span>').join('') + '</span>' : '<span class="mico">' + I.cal + '</span>') + '<span class="mt"><small>' + when(s) + '</small><b>' + esc(title(s)) + '</b></span></div><div class="msug"></div><div class="macts"><button class="btn main" data-a="mapset">Set place</button>' + (same && !s.at ? '<button class="btn" data-a="mapsetall">All of ' + dayName(s) + '</button>' : '') + (left.length > 1 && !s.at ? '<button class="btn" data-a="mapskip">Skip</button>' : '') + '</div>'; e.hidden = false; if (more && !CALM.matches) e.querySelector('.mwho').animate([{ opacity: 0, transform: 'translateX(34px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE }); document.documentElement.style.setProperty('--ph', e.offsetHeight + 'px'); e.querySelectorAll('[data-p]').forEach(face); q('.mfind').hidden = false; q('.mfind input').value = ''; found([]); q('.mbull').hidden = false; pick.name = ''; suggest(s);
     make().then(() => { if (!pick || pick.key !== key) return; const n = s.at || s.near; map.stop(); if (n) aimAt(n, s.at ? 15 : 12); else map.jumpTo({ center: [0, 25], zoom: 1, pitch: 0, bearing: 0, padding: spare() }); under(); }, () => {}); }
 }
 const spare = () => ({ top: 64, bottom: q('.mpick').offsetHeight, left: 0, right: 0 }), aimAt = (p, z) => { const v = { center: p, zoom: z, pitch: 0, bearing: 0, padding: spare() }; if (CALM.matches) map.jumpTo(v); else map.flyTo({ ...v, duration: 900 }); };
-function unpick() { if (!pick) return; pick = null; box.classList.remove('picking'); q('.mpick').hidden = q('.mfind').hidden = q('.mbull').hidden = true; q('.mfind input').blur(); found([]); }
+function unpick() { if (!pick) return; pick = null; if (on) { bye(q('.mpick'), [{ transform: 'none' }, { transform: 'translateY(100%)' }], 180); bye(q('.mfind'), [{ opacity: 1 }, { opacity: 0 }], 140); bye(q('.mbull'), [{ opacity: 1 }, { opacity: 0 }], 140); } box.classList.remove('picking'); q('.mpick').hidden = q('.mfind').hidden = q('.mbull').hidden = true; q('.mfind input').blur(); found([]); }
 /** The name of what's under the pin, from the towns on the phone. */
 let UT = 0; function under() { clearTimeout(UT); const e = q('.mbull b'); if (pick.name && pick.at && S.km(pick.at, map.getCenter().wrap().toArray()) < .15) { e.textContent = pick.name; return; } UT = setTimeout(async () => { const l = await towns(); if (!pick || !l.length) return; const c = map.getCenter().wrap(); e.textContent = map.getZoom() < 6 ? '' : C.placeName(l, c.lat, c.lng); }, 120); }
 /** Likely ones: the stop before and after, and places named in the words around it. */
@@ -251,9 +253,9 @@ async function setPlace(all) {
   const s = pick.s, c = map.getCenter().wrap(), lat = +c.lat.toFixed(5), lon = +c.lng.toFixed(5), l = await towns(), town = l.length ? C.placeName(l, lat, lon) : '', near1 = pick.name && S.km(pick.at, [lon, lat]) < .15, pl = near1 ? pick.name : town, ids = new Set(all ? lost().filter(x => x.y === s.y).map(x => x.id) : [s.id]), was = JSON.stringify(getDay(T, s.y).items.filter(i => ids.has(i.id)));
   const d = getDay(T, s.y); for (const i of d.items) if (ids.has(i.id)) { i.lat = lat; i.lon = lon; if (i.k === 'ph') { i.ps.forEach(p => { delete p.la; delete p.lo; }); if (!i.own) i.pl = pl; } } saveDay(T, d); const y = s.y, t = T; load(T); const next = all || !s.at ? lost().find(x => !pick.skipped || !pick.skipped.includes(x.key)) : null, sk = pick.skipped;
   toast((ids.size > 1 ? ids.size + ' moments are' : 'It’s') + ' on the map.', 0, 5000, [['Undo', () => { const e = getDay(t, y), o = JSON.parse(was); e.items = e.items.map(i => o.find(x => x.id === i.id) || i); saveDay(t, e); load(t); if (on) whole(); }]]);
-  if (next && next.key !== s.key) { pick = null; go({ s: 'map', t: T.id, pick: next.key }, 'swap'); if (pick) pick.skipped = sk; } else { cur = Math.max(0, sl.findIndex(x => x.key === s.key)); BACK = 1; history.back(); }
+  if (next && next.key !== s.key) { pick = null; go({ s: 'map', t: T.id, pick: next.key }, 'swap'); if (pick) pick.skipped = sk; } else { cur = Math.max(0, sl.findIndex(x => x.key === s.key)); BACK = 1; goBack(); }
 }
-let BACK = 0;
+let BACK = 0, LEFT = ''; // (LEFT: the trip and moment the map was left at; coming back to that one, it's still just as it was)
 
 // ---------- keeping the trip's map on the phone ----------
 /** Only when you ask, at most 3,000 squares and 50 MB, four at a time: what the map's makers allow. */
@@ -265,7 +267,7 @@ let KEEPS = null; async function keepMap() {
 // ---------- a picture of the map, for the trip's page ----------
 /** sig: what's on it. Made out of sight when the trip changed, then kept ('s:' + trip). */
 export async function preview(t, done) {
-  if (on || snap || document.hidden) return; build(); load(t); const pts = everywhere(); if (!pts.length) return; let h = 5381; const key = [night.matches, innerWidth > 700, way.map(l => l.c[l.c.length - 1]), pn.map(p => [p.at, p.p && p.p.i])].join('|'); for (let i = 0; i < key.length; i++) h = (h * 33 ^ key.charCodeAt(i)) >>> 0; const had = await pGet('s:' + t.id); if (had && had.h === h) return; if (on || snap) return;
+  if (on || snap || document.hidden) return; LEFT = ''; build(); load(t); const pts = everywhere(); if (!pts.length) return; let h = 5381; const key = [night.matches, innerWidth > 700, way.map(l => l.c[l.c.length - 1]), pn.map(p => [p.at, p.p && p.p.i])].join('|'); for (let i = 0; i < key.length; i++) h = (h * 33 ^ key.charCodeAt(i)) >>> 0; const had = await pGet('s:' + t.id); if (had && had.h === h) return; if (on || snap) return;
   const me = snap = {}, miss = missed; box.classList.add('snap'); box.hidden = false; try {
     await make(); if (snap !== me) return; map.resize(); map.jumpTo(look(pts, { max: 12.5, pitch: 0 })); pins(); await Promise.race([new Promise(r => map.once('idle', r)), wait(7000)]); if (snap !== me) return; const l = [...PINS.values()]; await Promise.all(l.map(p => p.e.querySelector('.pf')).filter(Boolean).map(face)); if (snap !== me) return;
     const k = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight, o = document.createElement('canvas'), g = o.getContext('2d'); o.width = W * k; o.height = H * k; await new Promise(r => { map.once('render', () => { g.fillStyle = colors(night.matches).space; g.fillRect(0, 0, o.width, o.height); g.drawImage(map.getCanvas(), 0, 0, o.width, o.height); r(); }); map.triggerRepaint(); }); g.scale(k, k);
@@ -290,18 +292,20 @@ Object.assign(act, {
   mapsee(b) { const e = b.closest('.mcard'), i = +e.dataset.i; if (i !== cur) return choose(i); const s = sl[i], d = daysOf(T).find(x => x.y === s.y); openView(b.dataset.p, s.ps.map(p => ({ p, i: d.items.find(x => x.id === s.id) }))); },
   mapread() { const s = sl[cur]; V.at = s.key; history.replaceState(V, ''); go({ s: 'day', t: T.id, y: s.y, hit: s.id || undefined, map: 1 }); },
   mapplace(b) { const s = sl[+b.closest('.mcard').dataset.i]; V.at = s.key; history.replaceState(V, ''); go({ s: 'map', t: T.id, pick: s.key }); }, maplost() { if (dlg.open) dlg.close(); const l = lost()[0]; if (l) go({ s: 'map', t: T.id, pick: l.key }); },
-  mapset() { setPlace(false); }, mapsetall() { setPlace(true); }, mapskip() { const sk = [...(pick.skipped || []), pick.key], l = lost().filter(x => !sk.includes(x.key)); if (!l.length) { BACK = 1; return history.back(); } pick = null; go({ s: 'map', t: T.id, pick: l[0].key }, 'swap'); if (pick) pick.skipped = sk; },
+  mapset() { setPlace(false); }, mapsetall() { setPlace(true); }, mapskip() { const sk = [...(pick.skipped || []), pick.key], l = lost().filter(x => !sk.includes(x.key)); if (!l.length) { BACK = 1; return goBack(); } pick = null; go({ s: 'map', t: T.id, pick: l[0].key }, 'swap'); if (pick) pick.skipped = sk; },
   mapsug(b) { go2(pick.sug[+b.dataset.k]); }, mapfound(b) { go2(pick.res[+b.dataset.k]); }, mapkeep() { dlg.close(); keepMap(); },
   mapmenu() { const n = lost().length; sheet('<h3>Map</h3><div class="list">' + (n ? row('maplost', 'Add places <small>' + (n === 1 ? '1 moment has none' : n + ' moments have none') + '</small>') : '') + row('mapkeep', 'Keep this trip’s map on the phone <small>For when there’s no signal</small>') + '</div><p class="note">Photos bring their places along when Options, Location is on in the photo picker. Adding the same photos again fills in the ones that are missing.</p><p class="note">Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search: Photon by komoot. Outlines: Natural Earth. Airports: OurAirports.</p>'); }
 });
 export function show(t) {
   build(); snap = null; box.classList.remove('snap'); const fresh = !on || !T || T.id !== t.id; on = true; box.hidden = false; const key = V.at; say(noMap && !map ? noMap : ''); const changed = load(t); if (fresh) { if (key) cur = Math.max(0, sl.findIndex(s => s.key === key)); else if (!changed) cur = 0; delete V.at; cards(); mark(); }
-  if (V.pick) return picker(V.pick); const back = pick; unpick(); if (map) { if (fresh) map.resize(); }
-  if (fresh || back) { const see = () => { if (!on || pick || play) return; if (cur && sl[cur].pts.length) choose(cur); else whole(fresh); pins(); }; if (map) see(); else make().then(() => { box.classList.add('ready'); see(); }, () => {}); } BACK = 0; pins();
+  if (V.pick) return picker(V.pick); const back = pick, live = map && box.classList.contains('ready'); unpick(); if (live && fresh) map.resize();
+  if (fresh || back) { const stay = fresh && map && !changed && key && LEFT === t.id + key; const see = () => { if (!on || pick || play) return; if (stay) return pins(); if (cur && sl[cur].pts.length) choose(cur); else whole(fresh); pins(); }; if (live) see(); else (STILL || Promise.resolve()).then(() => on && make()).then(() => { if (!on) return; map.resize(); see(); map.once('idle', () => ready()); setTimeout(ready, 450); }).catch(() => {}); } BACK = 0; if (live) pins(); // (drawing it at full size for the first time takes a moment: that waits until nothing moves)
 }
-export function hide() { if (!on) return; if (play) end(); unpick(); shut(); on = false; box.hidden = true; clearPins(); if (map) map.stop(); }
+/** soft: it stays in sight while the app moves on to the next page, and goes when that's done (gone). */
+export function hide(soft) { if (!on) return; if (play) end(); unpick(); shut(); on = false; LEFT = T.id + (sl[cur] || {}).key; if (map) map.stop(); if (!soft) gone(); }
+export function gone() { if (on || snap || box.hidden) return; box.hidden = true; clearPins(); box.querySelectorAll(':scope>.mtile,:scope>.fix').forEach(e => e.remove()); }
 /** The back button: true when it only left something on the map. */
-export function back() { if (play) { end(); return true; } if (pick) { history.back(); return true; } return false; }
+export function back() { if (play) { end(); return true; } if (pick) { goBack(); return true; } return false; }
 /** The pin a photo is in now, alone or in a group. */
 export const pinOf = pid => { const k = pn.findIndex(x => x.p && x.p.i === pid); if (k < 0) return null; for (const p of PINS.values()) if (holds(p.c, k)) return p.e.querySelector('.pf') || p.e; return null; };
 export const state = () => ({ sl, way, pn, cur, map, play, pick, pins: PINS, lev, make });

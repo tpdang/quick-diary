@@ -1,7 +1,7 @@
 // Keeps the app on the phone so it opens with no signal. The saved copy shows at once; a fresh one is fetched behind it.
 // Bump VERSION with every change to the page. The big files that hardly ever change (the map's code, outlines, town names) are kept apart in BIG
 // and only fetched again when that name changes. The map's squares are in 'qdmap-1' (map.js looks after them).
-const VERSION = 'qd-19', BIG = 'qdlib-1';
+const VERSION = 'qd-20', BIG = 'qdlib-1';
 const FILES = ['./', 'index.html', 'core.js', 'story.js', 'map.js', 'mapstyle.js', 'map.css', 'manifest.webmanifest', 'icon5-180.png', 'icon5-512.png'];
 const LARGE = ['places.txt', 'lib/maplibre-gl.mjs', 'lib/maplibre-gl-worker.mjs', 'geo/ocean.json', 'geo/borders.json', 'geo/airports.txt'], large = p => /\/(places\.txt|lib\/[^/]+|geo\/[^/]+)$/.test(p);
 const later = ms => new Promise(r => setTimeout(r, ms));
