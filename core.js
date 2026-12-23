@@ -147,6 +147,19 @@
     }
     return fresh.length;
   }
+  /**
+   * Up to n pictures that show a day at a glance: first one from the moment with the most pictures (its middle one, a photo rather than
+   * a video), then one from each other moment, spread over the day, then more from all of them. Always the same ones for the same day.
+   */
+  function highlights(day, n) {
+    const G = ((day && day.items) || []).filter(x => x.k === 'ph' && x.ps.length).map(g => g.ps.slice()); if (!G.length) return [];
+    const big = G.reduce((a, b) => b.length > a.length ? b : a), mid = l => l.slice().sort((a, b) => !!a.v - !!b.v || Math.abs(big.indexOf(a) - (big.length - 1) / 2) - Math.abs(big.indexOf(b) - (big.length - 1) / 2))[0], lead = mid(big), got = [lead];
+    const spread = (l, k) => l.length <= k ? l : k < 2 ? [l[(l.length - 1) >> 1]].slice(0, k) : Array.from({ length: k }, (_, i) => l[Math.round(i * (l.length - 1) / (k - 1))]);
+    const next = g => { let best = null, d = -1; g.forEach((p, i) => { if (got.includes(p)) return; const near = Math.min(...g.map((q, j) => got.includes(q) ? Math.abs(i - j) : 1e3)); if (near > d) { d = near; best = p; } }); return best; }; // (the one farthest from those already in)
+    for (const g of spread(G.filter(x => x !== big), n - 1)) got.push(g[(g.length - 1) >> 1]);
+    for (let more = 1; more && got.length < n;) { more = 0; for (const g of G) { const p = got.length < n && next(g); if (p) { got.push(p); more = 1; } } }
+    return [lead, ...got.slice(1, n).sort((a, b) => a.s - b.s)];
+  }
   /** When and where a photo was taken, from its own bytes (JPEG or HEIC: both hold an "Exif" block). null: it doesn't say. */
   function exif(u8) {
     const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), N = u8.length;
@@ -325,7 +338,7 @@
     return out;
   }
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count, highlights,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);
