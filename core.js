@@ -268,7 +268,27 @@
   /** Changed on two devices: the one written last wins, day by day. */
   const newer = (a, b) => !a ? b : !b ? a : (b.up || 0) > (a.up || 0) ? b : a;
 
+  /**
+   * The same day written on two copies of the app: the one changed last (or the one with words), plus whatever only the
+   * other one has: its lines, title, photos and events. You may see a line twice, but nothing written is lost.
+   */
+  function merge(a, b) {
+    const w = hasWords(a) === hasWords(b) ? newer(a, b) : hasWords(a) ? a : b, l = w === a ? b : a, copy = x => JSON.parse(JSON.stringify(x)), out = copy(w), extra = [];
+    out.hide = [...new Set([...(w.hide || []), ...(l.hide || [])])]; if (!out.hide.length) delete out.hide;
+    out.items = tidy(out.items.filter(i => i.k !== 'ev' || !(l.hide || []).includes(i.id)));
+    const had = new Set(out.items.filter(i => i.k === 't').flatMap(i => lines(i.t))), key = p => p.z ? p.s + ':' + p.z : p.i, ps = new Set(out.items.filter(i => i.k === 'ph').flatMap(i => i.ps.flatMap(p => [p.i, key(p)])));
+    if (l.title && l.title !== out.title) { if (!out.title) out.title = l.title; else if (!had.has(l.title)) extra.push(l.title); }
+    for (const i of upgrade(copy(l.items || []))) {
+      if (i.k === 't') lines(i.t).forEach(x => { if (!had.has(x)) { had.add(x); extra.push(x); } });
+      else if (i.k === 'ph') { i.ps = i.ps.filter(p => !ps.has(p.i) && !ps.has(key(p))); if (!i.ps.length) continue; const g = out.items.find(x => x.id === i.id); if (g) { g.ps.push(...i.ps); fit(g); } else out.items = insert(out.items, fit(i)); }
+      else if (!out.items.some(x => x.id === i.id) && !(out.hide || []).includes(i.id)) out.items = insert(out.items, i);
+    }
+    if (extra.length) { const e = out.items[out.items.length - 1]; e.t = [e.t, ...extra].filter(s => s.trim()).join('\n'); }
+    for (const k of ['place', 'here', 'wx', 'all']) if (out[k] == null && l[k] != null) out[k] = copy(l[k]);
+    return out;
+  }
+
   const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif,
-    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer };
+    readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);
