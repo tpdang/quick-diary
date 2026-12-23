@@ -24,7 +24,7 @@ nav>div{max-width:660px;margin:0 auto;display:flex;justify-content:space-between
 .glass{pointer-events:auto;display:flex;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--sep);border-radius:99px}
 .glass button,.glass label{position:relative;min-width:44px;height:44px;display:grid;place-items:center;cursor:pointer}.glass label:focus-within{outline:2px solid var(--acc);outline-offset:-2px;border-radius:99px}
 h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin:0;text-wrap:balance}
-.sub{color:var(--sec);font-size:15px;margin:4px 0 0}
+.sub{color:var(--sec);font-size:15px;margin:4px 0 0}.ver{font-size:13px;font-weight:500;letter-spacing:0;color:var(--ter)}
 .link{color:var(--acc)}
 /* a day */
 .strip{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 18px;padding:0 20px}
@@ -126,7 +126,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.7.0';
+const VERSION = 'v0.7.1';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -194,7 +194,7 @@ function draw() {
 }
 function drawHome() {
   const l = trips(); nav('', (l.length ? B('find', I.find, 'Search') : '') + B('settings', I.more, 'Settings'));
-  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + '</h1>' + (l.length ? '<div class="list">' + l.map(t => { const n = daysOf(t).filter(C.hasWords).length;
+  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + ' <small class="ver">' + VERSION + '</small></h1>' + (l.length ? '<div class="list">' + l.map(t => { const n = daysOf(t).filter(C.hasWords).length;
     return '<button class="row" data-a="trip" data-id="' + t.id + '"><span><b>' + esc(t.name) + '</b><small>' + C.fmtDay(t.start) + ', ' + t.start.slice(0, 4) + ' · ' + n + (n === 1 ? ' day written' : ' days written') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>'
     : '<p class="note">Write down each day of a trip at night, one line per thing. Your calendar and photos fill in the times and places around it.</p>') +
     (KEY ? '' : conn().replace('<label', '<b>Save it online</b><p class="note">Connect it once, and everything you write also saves in your own Google account by itself. A diary that’s already there loads.</p><label')) +
