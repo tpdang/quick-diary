@@ -38,12 +38,18 @@
     if (out[out.length - 1].k !== 't') out.push({ k: 't', t: '' });
     return out;
   }
-  /** A new fixed point goes in time order among the others, after any words already written there. */
-  function insert(items, a) {
-    items = tidy(items);
+  /**
+   * A new fixed point goes in time order among the others, and never between words and what they were written about:
+   * words stay right under the point above them; at the top of the day, with nothing above, they stay on top of the one below.
+   * fresh: ids that came in together with this one (words were never about those).
+   */
+  function insert(items, a, fresh) {
+    items = tidy(items); const isNew = x => !!(fresh && fresh.has(x.id));
     let i = items.findIndex(x => x.k !== 't' && x.m > a.m);
     if (i < 0) i = items.length;
-    return tidy([...items.slice(0, i), a, ...items.slice(i)]);
+    const above = items[i - 2], below = items[i], at = below && !isNew(below) && (!above || isNew(above)) ? i - 1 : i;
+    if (fresh) fresh.add(a.id);
+    return tidy([...items.slice(0, at), a, ...items.slice(at)]);
   }
   const remove = (items, id) => tidy((items || []).filter(x => x.id !== id));
   /** The day as one flat list, a line or a fixed point each: what dragging works on. */
@@ -84,14 +90,14 @@
   const allDay = (l, S) => S.all === 'none' ? [] : (l || []).filter(e => wanted(e, S) && (S.all === 'all' || !e.long)).map(e => e.name).filter((n, i, a) => a.indexOf(n) === i);
   /** Calendar events for the day: new ones go in, changed ones follow the calendar, ones you removed stay out. */
   function addEvents(day, evs, S) {
-    let changed = false; S = S || {};
+    let changed = false; const now = new Set(); S = S || {};
     for (const e of evs) if (!wanted(e, S) && day.items.some(x => x.id === e.id)) { day.items = remove(day.items, e.id); changed = true; } // (your words stay)
     evs = evs.filter(e => wanted(e, S));
     const hide = day.hide || [];
     for (const e of evs) {
       if (hide.includes(e.id)) continue;
       const had = day.items.find(x => x.id === e.id);
-      if (!had) { day.items = insert(day.items, { k: 'ev', id: e.id, m: e.m, e: e.e, name: e.name, loc: e.loc || '' }); changed = true; }
+      if (!had) { day.items = insert(day.items, { k: 'ev', id: e.id, m: e.m, e: e.e, name: e.name, loc: e.loc || '' }, now); changed = true; }
       else if (had.m !== e.m || had.e !== e.e || (!had.own && had.name !== e.name)) { had.m = e.m; had.e = e.e; if (!had.own) had.name = e.name; changed = true; }
     }
     return changed;
@@ -115,7 +121,7 @@
   }
   /** Adds photos to a day. Ones already there keep their place; new ones close in time to a group join it. Each gets its id (p.i). Returns how many are new. */
   function addPhotos(day, photos, uid) {
-    const had = day.items.filter(x => x.k === 'ph').flatMap(x => x.ps), used = new Set(), fresh = [];
+    const had = day.items.filter(x => x.k === 'ph').flatMap(x => x.ps), used = new Set(), now = new Set(), fresh = [];
     const same = f => { for (const p of photos) if (!p.i) { const q = had.find(h => h.s === p.s && !used.has(h) && f(h, p)); if (q) { used.add(q); p.i = q.i; if (p.z) q.z = p.z; } } };
     same((h, p) => h.z && h.z === p.z); same(() => true);
     for (const p of photos) if (!p.i) { p.i = 'p' + uid(); fresh.push(p); }
@@ -124,7 +130,7 @@
       const near = day.items.find(x => x.k === 'ph' && m <= x.e + GAP && e >= x.m - GAP &&
         !(spot && x.lat != null && km(spot.lat, spot.lon, x.lat, x.lon) > 1.5));
       if (near) { near.ps.push(...ps); fit(near); if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; } }
-      else day.items = insert(day.items, { k: 'ph', id: 'ph' + uid(), m, e, ps, lat: spot ? spot.lat : null, lon: spot ? spot.lon : null, pl: '', name: '' });
+      else day.items = insert(day.items, { k: 'ph', id: 'ph' + uid(), m, e, ps, lat: spot ? spot.lat : null, lon: spot ? spot.lon : null, pl: '', name: '' }, now);
     }
     return fresh.length;
   }
