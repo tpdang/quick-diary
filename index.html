@@ -69,9 +69,11 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .dash{position:absolute;left:-24px;top:0;width:24px;height:1.46em;pointer-events:auto;cursor:grab;-webkit-touch-callout:none}
 .fix,.pic{transition:background-color .15s,opacity .15s}
 .ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;box-shadow:0 12px 34px rgba(0,0,0,.36);scale:1.02;will-change:translate;opacity:.94;animation:lift .16s ease-out}.ghost.fix{scale:.94;background:color-mix(in srgb,var(--acc) 9%,var(--fill))}@keyframes lift{from{scale:1;box-shadow:0 0 0 transparent;background-color:var(--fill)}}.ghost.line{background:var(--fill);border-radius:12px;padding:8px 14px;max-height:120px;overflow:hidden}
-.held{opacity:.28}.join{background:color-mix(in srgb,var(--acc) 18%,var(--fill));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
+.held{opacity:.4}.join{background:color-mix(in srgb,var(--acc) 18%,var(--fill));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 70%,transparent)}
 /* while dragging, the page opens up where it will land; every line can move on its own (the copy behind the text box shows, the box hides) */
 .slot{position:absolute;left:0;right:0;top:0;border-radius:18px;background:color-mix(in srgb,var(--acc) 13%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 60%,transparent);pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .12s}.slot.on{opacity:1}
+/* where it came from */
+.from{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 13px;border:1.5px dashed var(--ter);border-radius:14px;color:var(--sec);font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .12s}.from.on{opacity:1}.from span{overflow:hidden;text-overflow:ellipsis}.held{outline:1.5px dashed var(--sec);outline-offset:-1.5px}.mir .held{border-radius:7px;outline-offset:1px}
 .drag .gap textarea{visibility:hidden}.drag .mir{color:inherit}.drag .fix,.drag .mir p{transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .15s,opacity .15s}.drag .gone{opacity:0;transition:none!important}
 #bin{position:fixed;z-index:19;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);padding:13px 24px;border-radius:99px;background:var(--fill);border:1px solid var(--sep);color:var(--red);font-weight:600;pointer-events:none;white-space:nowrap}#bin.on{background:var(--red);border-color:var(--red);color:#fff}
 .land{animation:land .4s ease-out}@keyframes land{from{background-color:color-mix(in srgb,var(--acc) 9%,var(--fill))}}
@@ -81,7 +83,7 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .slide{flex:none;width:100%;height:100%;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:always}.slide>*{grid-area:1/1}.slide img,.slide canvas{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
 .vbar{position:absolute;z-index:1;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}.vbar button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(40,40,43,.72);color:#fff}
 #vcap{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0;text-align:center;font-size:15px;color:#e4e4e8;text-shadow:0 1px 6px #000;pointer-events:none}
-.rest{min-height:34vh;cursor:text}
+.rest{min-height:50vh;cursor:text}
 .saved{color:var(--red);font-size:15px;min-height:44px;margin:0}
 .conn{margin:18px 0 26px;padding:16px;border-radius:18px;background:var(--card)}#sheet .conn{padding:0;margin:6px 0 20px;background:none}.conn b{font-size:17px}.conn>.note{margin-top:8px}.conn .field{margin-top:12px}.conn .acts{margin:14px 0 0}.net{font-size:13.5px;color:var(--ter);padding:0 2px}
 /* lists */
@@ -115,7 +117,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.6.0';
+const VERSION = 'v0.6.1';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -191,9 +193,9 @@ function drawHome() {
 }
 function drawTrip(t) {
   nav(back('All trips'), B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options'));
-  const ys = span(t), on = active(t), t0 = C.today();
+  const ys = span(t), on = active(t);
   app.innerHTML = '<h1>' + esc(t.name) + '</h1><p class="sub">' + C.fmtDay(ys[0]) + (ys.length > 1 ? ' to ' + (on ? 'today' : C.fmtDay(ys[ys.length - 1])) : '') + ' · ' + ys.length + (ys.length === 1 ? ' day' : ' days') + '</p>' +
-    '<div class="acts">' + (on ? '<button class="btn main" data-a="day" data-y="' + t0 + '">Write today</button>' : '') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' +
+    '<div class="acts">' + (on ? '<button class="btn main" data-a="write">Write today</button>' : '') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' +
     '<div class="list">' + ys.map(y => { const d = getDay(t, y), w = d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t));
       return '<button class="row" data-a="day" data-y="' + y + '"><span class="num">Day<b>' + (C.daysBetween(t.start, y) + 1) + '</b></span><span><b>' + esc(d.title || C.fmtDay(y, true)) + '</b><small>' +
         esc(w.length ? w.join(' · ') : 'Nothing written yet') + '</small></span>' + I.go + '</button>'; }).join('') + '</div><p class="note net">' + netLine() + '</p>';
@@ -546,9 +548,11 @@ function lift() {
     [...el.querySelectorAll('.mir p')].forEach((p, j) => { const q = p.getBoundingClientRect(), t = !!p.textContent.replace(/\u200b/g, '').trim(); if (t) at[n] = Y(q.top) - (j ? 0 : 8); v.push({ el: p, at: n, item: t, end: Y(q.bottom) + 8 }); if (t) n++; }); });
   at[n] = v.length ? v[v.length - 1].end : 0;
   if (line) { g.className = 'line'; g.textContent = f[w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = g.style.top = 0; if (w.photo) g.style.height = r.height + 'px'; document.body.append(g);
-  const gone = own >= 0 && !stay ? at[own + 1] - at[own] : 0, slot = document.createElement('div'); slot.className = 'slot'; slot.style.height = (line ? r.height : stay ? 60 : r.height) + 'px'; if (line) slot.style.borderRadius = '9px'; page.classList.add('drag'); w.el.classList.add(stay ? 'held' : 'gone'); page.append(slot);
+  // a box leaves a slim marker (48 px) where it came from and the rest closes up; a photo or a line just stays there, faded
+  const box = !stay && !line, full = own >= 0 ? at[own + 1] - at[own] : 0, gone = box ? r.height + 8 - 48 : 0, mark = document.createElement('div'), i = box && f[own]; mark.className = 'from'; if (i) { mark.innerHTML = '<span>' + esc(C.label(i)) + '</span>' + C.fmtTime(i.m); mark.style.transform = 'translateY(' + (at[own] + 4) + 'px)'; page.append(mark); }
+  const slot = document.createElement('div'); slot.className = 'slot'; slot.style.height = (line ? r.height : stay ? 60 : r.height) + 'px'; if (line) slot.style.borderRadius = '9px'; page.classList.add('drag'); w.el.classList.add(box ? 'gone' : 'held'); page.append(slot);
   const bin = document.createElement('div'); bin.id = 'bin'; bin.textContent = 'Drop here to remove'; document.body.append(bin);
-  DRAG = { ...h, own, gone, room: gone || 68, pad: line ? 0 : 4, v, at, cards, g, slot, bin, page, top, x0: r.left, dx: h.x - r.left, dy: h.y - r.top + (line ? 8 : 0), grab: h.y - r.top, cy: h.y, cx: h.x, key: null }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
+  DRAG = { ...h, own, box, gone, mark, room: stay ? 68 : full, pad: line ? 0 : 4, v, at, cards, g, slot, bin, page, top, x0: r.left, dx: h.x - r.left, dy: h.y - r.top + (line ? 8 : 0), grab: h.y - r.top, cy: h.y, cx: h.x, key: null }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
 }
 /** Where it would land, worked out from the page as it was (without the thing you hold), so nothing jitters while the rest makes room. */
 function aim() {
@@ -556,16 +560,16 @@ function aim() {
   const over = !bin && D.w.photo ? D.cards.find(c => c.ph && y > c.a && y < c.b) : null; let k = -1;
   if (!bin && !over) { const ref = D.w.photo ? y : y - D.grab; let best = 1e9; D.at.forEach((a, n) => { if (D.gone && n === D.own + 1) return; const q = Math.abs(a - off(n) - ref); if (q < best) { best = q; k = n; } }); }
   const same = D.own >= 0 && (k === D.own || k === D.own + 1); D.to = bin ? { bin: 1 } : over ? { join: over.id, same: over.el.contains(D.w.el) } : { at: k, same };
-  const key = bin ? 'bin' : over ? over.id : k; if (key === D.key) return; D.key = key; const open = k >= 0 && !(same && !D.gone);
+  const key = bin ? 'bin' : over ? over.id : k; if (key === D.key) return; D.key = key; const open = k >= 0 && !(same && !D.gone), room = same ? D.gone : D.room; D.mark.classList.toggle('on', !same); if (D.gone || D.box) D.mark.style.transform = 'translateY(' + (D.at[D.own] + 4 + (open && k < D.own ? room : 0)) + 'px)';
   D.bin.classList.toggle('on', bin); D.cards.forEach(c => c.el.classList.toggle('join', c === over && !D.to.same)); D.slot.classList.toggle('on', open); if (open) D.slot.style.transform = 'translateY(' + (D.at[k] - off(k) + D.pad) + 'px)';
-  for (const x of D.v) { if (D.gone && x.item && x.at === D.own) continue; const s = (D.gone && x.at > D.own ? -D.gone : 0) + (open && (x.at > k || (x.at === k && x.item)) ? D.room : 0); x.el.style.transform = s ? 'translateY(' + s + 'px)' : ''; }
+  for (const x of D.v) { if (D.gone && x.item && x.at === D.own) continue; const s = (D.gone && x.at > D.own ? -D.gone : 0) + (open && (x.at > k || (x.at === k && x.item)) ? room : 0); x.el.style.transform = s ? 'translateY(' + s + 'px)' : ''; }
 }
 /** Near the top or bottom of the screen the page scrolls along. */
 function roll() { const D = DRAG; if (!D) return; const y = D.cy, b = innerHeight - 78, v = y < 120 ? (y - 120) / 9 : y > b - 90 && y < b ? (y - b + 90) / 9 : 0; if (v) { scrollBy(0, v); aim(); } D.raf = requestAnimationFrame(roll); }
 function put(go) {
   const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(), w = D.w, o = D.to; D.g.remove(); D.bin.remove();
   if (!go || !o || o.same) { // back to where it was
-    D.v.forEach(x => { x.el.style.transform = ''; }); D.cards.forEach(c => c.el.classList.remove('join')); D.slot.remove(); w.el.classList.remove('held', 'gone'); setTimeout(() => D.page.classList.remove('drag'), CALM.matches ? 0 : 190);
+    D.v.forEach(x => { x.el.style.transform = ''; }); D.cards.forEach(c => c.el.classList.remove('join')); D.slot.remove(); D.mark.remove(); w.el.classList.remove('held', 'gone'); setTimeout(() => D.page.classList.remove('drag'), CALM.matches ? 0 : 190);
     if (!CALM.matches && w.line == null) { const r = w.el.getBoundingClientRect(); w.el.animate([{ transform: 'translate(' + (from.left - r.left) + 'px,' + (from.top - r.top) + 'px) scale(' + from.width / r.width + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 200, easing: EASE }); } if (WAIT) refresh(); return;
   }
   if (o.bin) return w.photo ? cutPhoto(w.photo) : w.card ? cutCard(w.card) : cutLine(w.line);
@@ -637,6 +641,7 @@ const act = {
   back() { if (V.s === 'day' || V.s === 'read') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
   find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
   trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
+  write() { go({ s: 'day', t: V.t, y: C.today() }); act.end(); const a = app.querySelectorAll('.gap textarea'), b = a[a.length - 1].getBoundingClientRect().bottom; scrollBy({ top: b - innerHeight * .42, behavior: 'instant' }); },
   hit(b) { go({ s: 'day', t: b.dataset.t, y: b.dataset.y, hit: b.dataset.h }); },
   create() { const n = $('tn').value.trim(), s = $('ts').value || C.today(); if (!n) { $('tn').focus(); return toast('Give the trip a name.'); } const t = { id: uid(), name: n, start: s }; saveTrip(t); dlg.close(); calendar(1); go(active(t) ? { s: 'day', t: t.id, y: C.today() } : { s: 'trip', t: t.id }); },
   import() {
