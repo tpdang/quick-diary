@@ -126,7 +126,7 @@
     same((h, p) => h.z && h.z === p.z); same(() => true);
     for (const p of photos) if (!p.i) { p.i = 'p' + uid(); fresh.push(p); }
     for (const g of groups(fresh)) {
-      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null), ps = g.map(p => ({ i: p.i, s: p.s, z: p.z || 0 }));
+      const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null), ps = g.map(p => p.v ? { i: p.i, s: p.s, z: p.z || 0, v: p.v } : { i: p.i, s: p.s, z: p.z || 0 });
       const near = day.items.find(x => x.k === 'ph' && m <= x.e + GAP && e >= x.m - GAP &&
         !(spot && x.lat != null && km(spot.lat, spot.lon, x.lat, x.lon) > 1.5));
       if (near) { near.ps.push(...ps); fit(near); if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; } }
@@ -151,7 +151,7 @@
         const when = (x[0x9003] && str(x[0x9003])) || (x[0x9004] && str(x[0x9004])) || (a[0x132] && str(a[0x132])) || '';
         const m = when.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
         if (!m || m[1] === '0000') return null;
-        const out = { date: m[1] + '-' + m[2] + '-' + m[3], sec: +m[4] * 3600 + +m[5] * 60 + +m[6], lat: null, lon: null };
+        const out = { date: m[1] + '-' + m[2] + '-' + m[3], sec: +m[4] * 3600 + +m[5] * 60 + +m[6], lat: null, lon: null }, turn = a[0x112] ? u16(a[0x112].at) : 1; if (turn > 1) out.turn = turn; // (held sideways or upside down)
         if (g[2] && g[4]) {
           const la = deg(g[2]) * (g[1] && str(g[1]) === 'S' ? -1 : 1), lo = deg(g[4]) * (g[3] && str(g[3]) === 'W' ? -1 : 1);
           if (isFinite(la) && isFinite(lo) && (la || lo)) { out.lat = +la.toFixed(5); out.lon = +lo.toFixed(5); }
@@ -161,6 +161,30 @@
     }
     return null;
   }
+
+  /**
+   * When, where and how long a video is, from its own notes (.mov, .mp4). Only its index is read, never the video itself:
+   * read(from, to) gives bytes, size is the file's. null: it doesn't say when.
+   */
+  async function movie(read, size) {
+    const box = (v, p, end) => { if (p + 8 > end) return null; let n = v.getUint32(p), h = 8; const t = String.fromCharCode(v.getUint8(p + 4), v.getUint8(p + 5), v.getUint8(p + 6), v.getUint8(p + 7)); if (n === 1 && p + 16 <= end) { n = v.getUint32(p + 8) * 4294967296 + v.getUint32(p + 12); h = 16; } return { t, n, h }; };
+    const view = u => new DataView(u.buffer, u.byteOffset, u.byteLength); let at = 0, moov = null;
+    for (let i = 0; i < 200 && at + 8 <= size; i++) { const v = view(await read(at, Math.min(size, at + 16))), b = box(v, 0, v.byteLength); if (!b || (b.n && b.n < 8)) return null; const n = b.n || size - at; if (b.t === 'moov') { if (n > 4e7) return null; moov = view(await read(at + b.h, at + n)); break; } at += n; }
+    if (!moov) return null; const v = moov, txt = (p, n) => new TextDecoder().decode(new Uint8Array(v.buffer, v.byteOffset + p, n)), got = {}; let made = 0, len = 0;
+    const each = (a, z, f) => { for (let p = a, i = 0; i < 500; i++) { const b = box(v, p, z); if (!b || b.n < b.h || p + b.n > z) return; f(b.t, p + b.h, p + b.n); p += b.n; } };
+    const meta = (a, z) => { const keys = []; let l = null; if (v.getUint32(a) === 0) a += 4; each(a, z, (t, p, q) => { if (t === 'keys') { const n = v.getUint32(p + 4); for (let k = 0, o = p + 8; k < n && o + 8 <= q; k++) { const s = v.getUint32(o); if (s < 8) break; keys.push(txt(o + 8, s - 8)); o += s; } } else if (t === 'ilst') l = [p, q]; });
+      if (l) for (let p = l[0]; p + 24 <= l[1];) { const n = v.getUint32(p), k = keys[v.getUint32(p + 4) - 1], d = v.getUint32(p + 8); if (n < 24 || p + n > l[1]) break; if (k) got[k.replace('com.apple.quicktime.', '')] = txt(p + 24, d - 16); p += n; } };
+    const inside = (a, z) => each(a, z, (t, p, q) => { if (t === 'mvhd') { const w = v.getUint8(p) === 1; made = w ? v.getUint32(p + 4) * 4294967296 + v.getUint32(p + 8) : v.getUint32(p + 4); len = (w ? v.getUint32(p + 24) * 4294967296 + v.getUint32(p + 28) : v.getUint32(p + 16)) / (v.getUint32(p + (w ? 20 : 12)) || 1); } else if (t === 'meta') meta(p, q); else if (t === 'udta') inside(p, q); });
+    try { inside(0, v.byteLength); } catch (e) { return null; }
+    const m = (got.creationdate || '').match(/^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d):(\d\d)/), g = (got['location.ISO6709'] || '').match(/^([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/), out = { len: Math.round(len * 10) / 10, lat: g ? +(+g[1]).toFixed(5) : null, lon: g ? +(+g[2]).toFixed(5) : null };
+    if (m) return Object.assign(out, { date: m[1], sec: +m[2] * 3600 + +m[3] * 60 + +m[4] });
+    const d = new Date((made - 2082844800) * 1000); if (!made || d.getFullYear() < 1990 || Math.abs(Date.now() - d) < 18e4) return null; // (made just now: that's when the phone packed it, not when it was filmed)
+    return Object.assign(out, { date: ymd(d), sec: d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() });
+  }
+  const isVideo = f => /^video\//.test(f.type || '') || /\.(mov|mp4|m4v)$/i.test(f.name || '');
+  const fmtLen = s => { s = Math.max(1, Math.round(s)); return Math.floor(s / 60) + ':' + p2(s % 60); };
+  /** "2 photos", "1 video", "2 photos, 1 video" */
+  const count = ps => { const v = ps.filter(p => p.v).length, n = ps.length - v; return [n ? n + (n === 1 ? ' photo' : ' photos') : '', v ? v + (v === 1 ? ' video' : ' videos') : ''].filter(Boolean).join(', '); };
 
   // ---------- places, offline (app/places.txt: towns of 5,000 people and up, from GeoNames, sorted by latitude) ----------
   function readPlaces(text) {
@@ -203,7 +227,7 @@
     }
     return out;
   }
-  const label = i => i.k === 'ev' ? i.name : i.name || i.pl || (i.ps.length === 1 ? 'Photo' : 'Photos');
+  const label = i => i.k === 'ev' ? i.name : i.name || i.pl || (i.ps.length > 1 ? 'Photos' : i.ps[0].v ? 'Video' : 'Photo');
   function placesOf(day) {
     const s = []; for (const i of (day && day.items) || []) if (i.k === 'ph' && (i.name || i.pl)) { const n = i.name || i.pl; if (!s.includes(n)) s.push(n); }
     return s;
@@ -288,7 +312,7 @@
     return out;
   }
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, isVideo, fmtLen, count,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);

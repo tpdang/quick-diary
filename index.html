@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon5-180.png"><link rel="icon" href="icon5-180.png"><link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{color-scheme:light dark;--page:#fff;--group:#f2f2f7;--card:#fff;--fill:#f1f1f5;--text:#0b0b0c;--sec:#66666c;--ter:#85858b;--sep:#dcdce1;--acc:#a84b00;--on:#fff;--glass:rgba(250,250,252,.78);--red:#c9251c}
-@media (prefers-color-scheme:dark){:root{--page:#000;--group:#000;--card:#1c1c1e;--fill:#1a1a1c;--text:#f4f4f6;--sec:#a5a5ac;--ter:#7f7f86;--sep:#333338;--acc:#ffb454;--on:#271500;--glass:rgba(34,34,37,.78);--red:#ff6961}}
+:root{color-scheme:light dark;--page:#fff;--group:#f2f2f7;--card:#fff;--fill:#f1f1f5;--text:#0b0b0c;--sec:#66666c;--ter:#85858b;--sep:#dcdce1;--acc:#0a63c9;--on:#fff;--glass:rgba(250,250,252,.78);--red:#c9251c}
+@media (prefers-color-scheme:dark){:root{--page:#000;--group:#000;--card:#1c1c1e;--fill:#1a1a1c;--text:#f4f4f6;--sec:#a5a5ac;--ter:#7f7f86;--sep:#333338;--acc:#8fc6fc;--on:#062440;--glass:rgba(34,34,37,.78);--red:#ff6961}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;background:var(--page)}
 body{margin:0;background:var(--page);color:var(--text);font:17px/1.42 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -47,6 +47,8 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .mir{position:relative;z-index:1;color:transparent;pointer-events:none;-webkit-user-select:none;user-select:none}
 .mir p{margin:0;position:relative}.mir p::before{content:'–';position:absolute;left:-22px;color:var(--sec)}
 .gap.none .mir p::before{color:var(--ter);opacity:.6}
+/* a video: its length in the corner */
+.len{position:absolute;left:5px;bottom:5px;display:flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:9px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums;pointer-events:none}.small .len{display:none}
 .gap.hit::before{content:'';position:absolute;inset:0 -8px;border-radius:10px;background:var(--acc);opacity:0;animation:hit 1.8s ease-out}
 @keyframes hit{0%,40%{opacity:.18}100%{opacity:0}}
 /* a fixed point: photos taken together, or a calendar event */
@@ -57,7 +59,7 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .grip,.fix .cut{flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--ter)}.grip{touch-action:none;cursor:grab;margin-right:-6px}.fix .cut{margin-right:-12px}
 .strip2{display:flex;gap:6px;margin:8px -12px 0;padding:0 12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:12px}.strip2::-webkit-scrollbar{display:none}
 .pic{position:relative;flex:none;width:calc((100% - 12px)/3);max-width:150px;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sep);scroll-snap-align:start;color:var(--ter)}
-.many .pic{width:30%}.pic>button{display:grid;place-items:center;width:100%;height:100%}.pic img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
+.many .pic{width:30%}.pic>button{display:grid;place-items:center;width:100%;height:100%}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
 .pic .x{position:absolute;top:0;right:0;width:38px;height:38px;display:grid;place-items:start end;padding:5px}.x i{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff}
 /* shrunk: one slim row, a small stack of its photos in front */
 .ct{display:none}.fold{flex:none;width:36px;height:44px;display:grid;place-items:center;color:var(--ter);margin-right:-10px}.fold svg{transition:transform .18s}.small .fold svg{transform:rotate(-90deg)}
@@ -65,14 +67,15 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 .small .pic{width:38px;border-radius:9px;box-shadow:0 0 0 2px var(--fill)}.small .pic+.pic{margin-left:-20px}.small .pic:nth-child(n+4),.small .x,.small small a,.small .dot{display:none}.small .ct{display:inline}.small small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* dragging */
 .dash{position:absolute;left:-24px;top:0;width:24px;height:1.46em;pointer-events:auto;cursor:grab;-webkit-touch-callout:none}
-.ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;box-shadow:0 14px 40px rgba(0,0,0,.45);transform:scale(1.03);opacity:.96}.ghost.line{background:var(--fill);border-radius:12px;padding:8px 14px;max-height:120px;overflow:hidden}
-.held{opacity:.28}.ins{position:absolute;left:0;right:0;height:3px;margin-top:-1.5px;border-radius:3px;background:var(--acc);pointer-events:none}.join{outline:2.5px solid var(--acc);outline-offset:1px}
+.fix,.pic{transition:background-color .15s,opacity .15s}
+.ghost{position:fixed;z-index:20;margin:0!important;pointer-events:none;box-shadow:0 12px 34px rgba(0,0,0,.36);scale:1.02;will-change:transform;animation:lift .16s ease-out}.ghost.fix{background:color-mix(in srgb,var(--acc) 9%,var(--fill))}@keyframes lift{from{scale:1;box-shadow:0 0 0 transparent;background-color:var(--fill)}}.ghost.line{background:var(--fill);border-radius:12px;padding:8px 14px;max-height:120px;overflow:hidden}
+.held{opacity:.28}.ins{position:absolute;left:10px;right:10px;top:0;height:2px;margin-top:-1px;border-radius:2px;background:var(--acc);pointer-events:none;opacity:0;transition:opacity .14s}.ins.on{opacity:.75}.join{background:color-mix(in srgb,var(--acc) 18%,var(--fill))}
 #bin{position:fixed;z-index:19;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);padding:13px 24px;border-radius:99px;background:var(--fill);border:1px solid var(--sep);color:var(--red);font-weight:600;pointer-events:none;white-space:nowrap}#bin.on{background:var(--red);border-color:var(--red);color:#fff}
-.land{animation:land .5s ease-out}@keyframes land{from{background:color-mix(in srgb,var(--acc) 40%,var(--fill))}}
+.land{animation:land .4s ease-out}@keyframes land{from{background-color:color-mix(in srgb,var(--acc) 9%,var(--fill))}}
 /* one photo, full screen */
 #view{position:fixed;z-index:8;inset:0;background:#000;color:#fff;touch-action:pan-x pinch-zoom}
 #vrow{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}#vrow::-webkit-scrollbar{display:none}
-.slide{flex:none;width:100%;height:100%;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:always}.slide img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+.slide{flex:none;width:100%;height:100%;display:grid;place-items:center;scroll-snap-align:center;scroll-snap-stop:always}.slide>*{grid-area:1/1}.slide img,.slide canvas{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
 .vbar{position:absolute;z-index:1;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}.vbar button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(40,40,43,.72);color:#fff}
 #vcap{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0;text-align:center;font-size:15px;color:#e4e4e8;text-shadow:0 1px 6px #000;pointer-events:none}
 .rest{min-height:34vh;cursor:text}
@@ -101,7 +104,7 @@ dialog::backdrop{background:rgba(0,0,0,.42)}
 dialog>div{padding:22px 18px calc(env(safe-area-inset-bottom) + 20px)}
 dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);margin:0 auto;max-width:420px;background:var(--text);color:var(--page);border-radius:16px;padding:12px 16px;font-size:15px;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}
-#toast.on{opacity:1;transform:none}#toast.on:has(button){pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}#toast button{color:inherit;font-weight:700;min-height:40px;text-decoration:underline;text-underline-offset:3px}#toast button:first-of-type{margin-left:auto}
+#toast.on{opacity:1;transform:none}#toast.on.act{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px}#toast button{color:inherit;font-weight:700;min-height:40px;text-decoration:underline;text-underline-offset:3px}#toast button:first-of-type{margin-left:auto}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 @media print{nav,.acts,#toast{display:none}#app{padding:0;max-width:none}}
 </style></head><body>
@@ -109,7 +112,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.4.0';
+const VERSION = 'v0.5.0';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -120,7 +123,7 @@ const I = { back: svg('<path d="M15 4.5 7.5 12l7.5 7.5"/>'), find: svg('<circle 
   addphoto: svg('<path d="M20.5 12.5V17a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3H13"/><path d="m4 17.2 4.6-4.6 3.9 3.9 2.3-2.3 4.4 4.4M19 2.8v6.4M15.8 6h6.4"/>'),
   shrink: svg('<path d="M4 12h16M12 2.5v5.2M9.2 5.4 12 8.2l2.8-2.8M12 21.5v-5.2M9.2 18.6 12 15.8l2.8 2.8"/>'), grow: svg('<path d="M4 12h16M12 8.4V3M9.2 5.6 12 2.8l2.8 2.8M12 15.6V21M9.2 18.4 12 21.2l2.8-2.8"/>'), down: svg('<path d="m6 9 6 6 6-6"/>', 17),
   photo: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><path d="M15.5 9.5h.01" stroke-width="2.6"/>', 20), pin: svg('<path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21Z"/><circle cx="12" cy="9.7" r="2.2"/>', 20),
-  x: svg('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>', 12), cut: svg('<path d="M6 6l12 12M18 6 6 18"/>', 17), grip: svg('<path d="M5 8.5h14M5 15.5h14"/>', 20), bin: svg('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', 21),
+  x: svg('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>', 12), play: '<svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M.8.9v8.2c0 .6.6.9 1.1.6l6.6-4.1c.5-.3.5-.9 0-1.2L1.9.3C1.4 0 .8.3.8.9Z"/></svg>', cut: svg('<path d="M6 6l12 12M18 6 6 18"/>', 17), grip: svg('<path d="M5 8.5h14M5 15.5h14"/>', 20), bin: svg('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', 21),
   cal: svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>', 20), go: '<span style="flex:none;color:var(--ter)">' + svg('<path d="m9 5 7 7-7 7"/>', 16) + '</span>' };
 
 // ---------- what's kept on the phone (words in localStorage: saved the instant you type; small photo previews in IndexedDB) ----------
@@ -153,9 +156,10 @@ let DB; const db = () => DB || (DB = new Promise((ok, no) => { const r = indexed
 const idb = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const x = d.transaction('th', mode), r = f(x.objectStore('th')); x.oncomplete = () => ok(r && r.result); x.onerror = x.onabort = () => no(x.error); }); };
 const pGet = k => idb('readonly', s => s.get(k)).catch(() => null), WROTE = new Set(), pSet = (k, v) => { WROTE.add(k); if (k[1] === ':') NOPIC.delete(k.slice(2)); return idb('readwrite', s => s.put(v, k)); };
 /** A photo's small picture ('t:') and big one ('f:'). Photos added before v0.2 only have a small one, kept by group. */
+const PIC = new Map(), FRESH = new Map(); // small pictures already looked up (photo id -> address), and photos just picked, until they're kept
 const small = async p => await pGet('t:' + p.i) || (p.o != null ? ((await pGet(p.i.replace(/-\d+$/, ''))) || [])[p.o] : '') || '';
 /** Pictures no day has any more (removed photos, deleted trips) go the next time the app opens, never while Undo could still want them. */
-let ATOPEN = null; const inUse = () => { const used = new Set(); TRIPS.forEach(t => daysOf(t).forEach(d => d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => { used.add('t:' + p.i); used.add('f:' + p.i); used.add(p.i.replace(/-\d+$/, '')); }); }))); return used; };
+let ATOPEN = null; const inUse = () => { const used = new Set(); TRIPS.forEach(t => daysOf(t).forEach(d => d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => { used.add('t:' + p.i); used.add('f:' + p.i); used.add('m:' + p.i); used.add(p.i.replace(/-\d+$/, '')); }); }))); return used; };
 async function sweep() {
   if (!TRIPS.length) return; // (an empty copy cleans up nothing)
   try { const ks = await idb('readonly', s => s.getAllKeys()), now = inUse(), gone = ks.filter(k => !now.has(k) && !ATOPEN.has(k) && !WROTE.has(k)); if (gone.length) await idb('readwrite', s => { gone.forEach(k => s.delete(k)); });
@@ -187,9 +191,9 @@ function drawTrip(t) {
   const ys = span(t), on = active(t), t0 = C.today();
   app.innerHTML = '<h1>' + esc(t.name) + '</h1><p class="sub">' + C.fmtDay(ys[0]) + (ys.length > 1 ? ' to ' + (on ? 'today' : C.fmtDay(ys[ys.length - 1])) : '') + ' · ' + ys.length + (ys.length === 1 ? ' day' : ' days') + '</p>' +
     '<div class="acts">' + (on ? '<button class="btn main" data-a="day" data-y="' + t0 + '">Write today</button>' : '') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' +
-    '<div class="list">' + ys.map(y => { const d = getDay(t, y), w = d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t)), f = d.items.filter(i => i.k !== 't').length;
+    '<div class="list">' + ys.map(y => { const d = getDay(t, y), w = d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t));
       return '<button class="row" data-a="day" data-y="' + y + '"><span class="num">Day<b>' + (C.daysBetween(t.start, y) + 1) + '</b></span><span><b>' + esc(d.title || C.fmtDay(y, true)) + '</b><small>' +
-        esc(w.length ? w.join(' · ') : f ? 'Filled in, nothing written yet' : 'Nothing yet') + '</small></span>' + I.go + '</button>'; }).join('') + '</div><p class="note net">' + netLine() + '</p>';
+        esc(w.length ? w.join(' · ') : 'Nothing written yet') + '</small></span>' + I.go + '</button>'; }).join('') + '</div><p class="note net">' + netLine() + '</p>';
 }
 function metaLine(d) { return [esc(C.fmtDay(d.y)), esc(C.placeLine(d)), d.wx ? '<i>' + C.wxLine(d.wx) + '</i>' : ''].filter(Boolean).join(' · '); }
 const mapUrl = i => { const q = i.k === 'ph' ? (i.lat != null ? i.lat + ',' + i.lon : '') : i.loc; return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
@@ -198,39 +202,49 @@ let SMALL = store.get('small', { all: false, ex: [] }); const isSmall = id => SM
 const foldBtn = () => '<button data-a="foldall" data-keep aria-label="' + (anyBig() ? 'Shrink all photos' : 'Show all photos') + '">' + (anyBig() ? I.shrink : I.grow) + '</button>';
 /** Shrinks or opens in place: nothing is redrawn, so writing and dictation go on, and what you're looking at stays put. */
 function folds(at) {
-  store.set('small', SMALL); const a = at || (typing() ? document.activeElement : [...app.querySelectorAll('.page>*')].find(e => e.getBoundingClientRect().bottom > innerHeight / 3)), y = a && a.getBoundingClientRect().top;
-  app.querySelectorAll('.fix.ph').forEach(e => { const s = isSmall(e.dataset.id), b = e.querySelector('.fold'); e.classList.toggle('small', s); b.setAttribute('aria-expanded', String(!s)); }); const n = $('nav').querySelector('[data-a=foldall]'); if (n) n.outerHTML = foldBtn(); if (a) scrollBy(0, a.getBoundingClientRect().top - y);
+  store.set('small', SMALL); const was = CALM.matches ? null : spots(), a = at || (typing() ? document.activeElement : [...app.querySelectorAll('.page>*')].find(e => e.getBoundingClientRect().bottom > innerHeight / 3)), y = a && a.getBoundingClientRect().top;
+  app.querySelectorAll('.fix.ph').forEach(e => { const s = isSmall(e.dataset.id), b = e.querySelector('.fold'); e.classList.toggle('small', s); b.setAttribute('aria-expanded', String(!s)); }); const n = $('nav').querySelector('[data-a=foldall]'); if (n) n.outerHTML = foldBtn(); if (a) scrollBy(0, a.getBoundingClientRect().top - y); if (was) glide(was);
 }
 /** A fixed point. ed: on the day's page, where it can be renamed, dragged and cut (the whole-trip page only shows it). */
 function fixHtml(i, ed) {
   const ph = i.k === 'ph', u = mapUrl(i), nm = ph ? i.name || i.pl : i.name, when = C.fmtRange(i.m, ph ? i.e : null);
   return '<div class="fix ' + i.k + (ph && i.ps.length > 3 ? ' many' : '') + (ph && ed && isSmall(i.id) ? ' small' : '') + '" data-id="' + esc(i.id) + '"><div class="top">' + (ph ? '' : '<i style="color:var(--acc)">' + I.cal + '</i>') + '<div>' +
-    (ed ? '<input data-nm="' + esc(i.id) + '" value="' + esc(nm) + '" placeholder="' + (ph ? 'Add a place' : 'Name') + '" aria-label="' + (ph ? 'Place' : 'Event name') + '" autocomplete="off" enterkeyhint="done">' : nm ? '<b>' + esc(nm) + '</b>' : '') +
-    '<small>' + when + (ph ? '<span class="ct"> · ' + i.ps.length + (i.ps.length === 1 ? ' photo' : ' photos') + '</span>' : '') + (u ? '<span class="dot"> · </span><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (ph ? 'Map' : esc(i.loc.split(',')[0])) + '</a>' : '') + '</small></div>' +
+    (ed ? '<input data-nm="' + esc(i.id) + '" value="' + esc(nm) + '" placeholder="' + (ph ? 'Place' : 'Name') + '" aria-label="' + (ph ? 'Place' : 'Event name') + '" autocomplete="off" enterkeyhint="done">' : nm ? '<b>' + esc(nm) + '</b>' : '') +
+    '<small>' + when + (ph ? '<span class="ct"> · ' + C.count(i.ps) + '</span>' : '') + (u ? '<span class="dot"> · </span><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (ph ? 'Map' : esc(i.loc.split(',')[0])) + '</a>' : '') + '</small></div>' +
     (ed ? (ph ? '<button class="fold" data-a="fold" data-keep aria-expanded="' + !isSmall(i.id) + '" aria-label="Photos of ' + esc(C.label(i)) + '">' + I.down + '</button>' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
-    (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="Photo ' + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + I.photo + '</button>' + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this photo"><i>' + I.x + '</i></button>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
+    (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="' + (p.v ? 'Video, ' + C.fmtLen(p.v) + ', ' : 'Photo ') + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + (PIC.has(p.i) ? '<img alt="" decoding="async" src="' + PIC.get(p.i) + '">' : '') + '</button>' + (p.v ? '<span class="len">' + I.play + C.fmtLen(p.v) + '</span>' : '') + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this ' + (p.v ? 'video' : 'photo') + '"><i>' + I.x + '</i></button>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
 }
 function drawDay(t) {
   const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = span(t); if (!ys.includes(V.y)) ys.push(V.y);
   if (fillEvents(t, d)) saveDay(t, d, 1);
   nav(back(t.name), photoTop() + (d.items.some(i => i.k === 'ph') ? foldBtn() : '') + B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
-  const words = d.items.some(i => i.k === 't' && i.t.trim());
   app.innerHTML = '<div class="strip"' + (ys.length < 2 ? ' hidden' : '') + '>' + ys.sort().map(y => '<button data-a="day" data-y="' + y + '" class="' + (C.hasWords(getDay(t, y)) ? 'has' : '') + '"' + (y === V.y ? ' aria-current="date"' : '') + ' aria-label="' + dayNo(t, y) + ', ' + C.fmtDay(y, true) + '">' + C.fmtDay(y).slice(0, 3) + '<b>' + (C.daysBetween(t.start, y) + 1) + '</b></button>').join('') + '</div>' +
-    '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title, if you want one" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
+    '<h1>' + dayNo(t, V.y) + '</h1><input class="title" id="ttl" placeholder="Title" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
     '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
     '<button class="saved" id="sv" data-a="settings" hidden></button><div class="fill">' + (now && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
-    '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 1) : gapHtml(i.t, k, k === 0 && !words ? (now ? 'What happened today?' : 'What happened?') : '', nameGap(d, k))).join('') + '</div>' +
+    '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 1) : gapHtml(i.t, k, nameGap(d, k))).join('') + '</div>' +
     '<div class="rest" data-a="end"></div>';
   const c = app.querySelector('[aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23;
   thumbs(); status(); weather(t, d); if (now && !C.placeLine(d)) autoHere();
   if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); } delete V.hit; }
 }
-const photoTop = () => '<label title="Fill in from photos">' + I.addphoto + '<input type="file" accept="image/*" multiple data-photos aria-label="Fill in from photos"></label>';
-const photoBtn = (c, n) => '<label class="' + c + '">' + I.photo + (c === 'row' ? '<span>' + n + '</span>' : n) + '<input type="file" accept="image/*" multiple data-photos></label>';
-const nameGap = (d, k) => { const n = d.items[k + 1], p = d.items[k - 1]; return n ? 'What happened before ' + C.label(n) : p ? 'What happened after ' + C.label(p) : 'What happened'; };
+const photoTop = () => '<label title="Add photos and videos">' + I.addphoto + '<input type="file" accept="image/*,video/*" multiple data-photos aria-label="Add photos and videos"></label>';
+const photoBtn = (c, n) => '<label class="' + c + '">' + I.photo + (c === 'row' ? '<span>' + n + '</span>' : n) + '<input type="file" accept="image/*,video/*" multiple data-photos></label>';
+const nameGap = (d, k) => { const n = d.items[k + 1], p = d.items[k - 1]; return n ? 'Notes before ' + C.label(n) : p ? 'Notes after ' + C.label(p) : 'Notes'; };
 const mirror = v => v.split('\n').map((l, n) => '<p><i class="dash" data-l="' + n + '"></i>' + (esc(l) || '\u200b') + '</p>').join('');
-const gapHtml = (v, k, ph, n) => '<div class="gap' + (v.trim() ? '' : ' none') + '"><div class="mir" aria-hidden="true">' + mirror(v) + '</div><textarea data-k="' + k + '" rows="1" autocapitalize="sentences" placeholder="' + ph + '" aria-label="' + esc(n) + '">' + esc(v) + '</textarea></div>';
-async function thumbs() { const ps = new Map((V.s === 'day' ? [DAY] : daysOf(tripOf(V.t))).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps)).map(p => [p.i, p])); for (const e of document.querySelectorAll('[data-p]')) { const p = ps.get(e.dataset.p), s = p && await small(p); if (s) e.firstChild.innerHTML = '<img alt="" src="' + s + '">'; } }
+const gapHtml = (v, k, n) => '<div class="gap' + (v.trim() ? '' : ' none') + '"><div class="mir" aria-hidden="true">' + mirror(v) + '</div><textarea data-k="' + k + '" rows="1" autocapitalize="sentences" aria-label="' + esc(n) + '">' + esc(v) + '</textarea></div>';
+/** The small pictures this page doesn't have in hand yet, all at once. Redraws have them already (PIC), so nothing blinks. */
+async function thumbs() {
+  const l = [...document.querySelectorAll('[data-p]')].filter(e => !e.firstChild.firstChild); if (!l.length) return; if (PIC.size > 600) for (const [k, u] of PIC) if (u[0] === 'd') PIC.delete(k);
+  const ps = new Map((V.s === 'day' ? [DAY] : daysOf(tripOf(V.t))).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps)).map(p => [p.i, p]));
+  const got = await Promise.all(l.map(e => ps.has(e.dataset.p) ? PIC.get(e.dataset.p) || small(ps.get(e.dataset.p)) : ''));
+  l.forEach((e, n) => { const p = ps.get(e.dataset.p); if (got[n] && !PIC.has(e.dataset.p)) PIC.set(e.dataset.p, got[n]); if (!e.firstChild.firstChild) e.firstChild.innerHTML = got[n] ? '<img alt="" src="' + got[n] + '">' : p && p.v ? '' : FRESH.has(e.dataset.p) ? '' : I.photo; });
+}
+/** A picture that's ready takes its place on the page, already decoded, so it never flashes. */
+async function tile(id, u) {
+  const old = PIC.get(id); PIC.set(id, u); const im = new Image(); im.alt = ''; im.src = u; try { await im.decode(); } catch (e) { /* shown anyway */ }
+  document.querySelectorAll('[data-p="' + id + '"]').forEach(e => { e.firstChild.replaceChildren(im.cloneNode()); }); if (old && old.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(old), 4000);
+}
 function drawRead(t) {
   nav(back(t.name), B('share', svg('<path d="M12 15V3.5M8 7l4-4 4 4M6 11H5v9.5h14V11h-1"/>'), 'Share'));
   app.innerHTML = '<div class="read"><h1>' + esc(t.name) + '</h1>' + (daysOf(t).filter(filled).map(d => '<h2>' + dayNo(t, d.y) + (d.title ? ': ' + esc(d.title) : '') + '</h2><p class="sub">' + metaLine(d) + '</p>' +
@@ -239,7 +253,7 @@ function drawRead(t) {
 }
 function drawFind(t) {
   nav(back('Back')); const l = t ? [t] : trips();
-  app.innerHTML = '<h1>Search</h1><input class="find" id="q" type="search" placeholder="' + (t ? 'Anything from ' + esc(t.name) : 'Anything from any trip') + '" aria-label="Search" autocomplete="off" value="' + esc(V.q || '') + '"><div id="res"></div>';
+  app.innerHTML = '<h1>Search</h1><input class="find" id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off" value="' + esc(V.q || '') + '"><div id="res"></div>';
   const run = () => { V.q = $('q').value; history.replaceState(V, ''); const r = C.search(l, daysOf, V.q), ws = C.fold(V.q).split(/\s+/).filter(Boolean);
     $('res').innerHTML = !V.q.trim() ? '' : !r.length ? '<p class="note">Nothing with “' + esc(V.q.trim()) + '”.</p>' : '<div class="list">' + r.slice(0, 200).map(x => '<button class="row" data-a="hit" data-t="' + x.trip.id + '" data-y="' + x.y + '" data-h="' + esc(x.line === 'words' ? x.text : x.line) + '"><span>' + lit(x.text, ws) + '<small>' + (t ? '' : esc(x.trip.name) + ' · ') + dayNo(x.trip, x.y) + ' · ' + C.fmtDay(x.y) + '</small></span></button>').join('') + '</div>'; };
   $('q').oninput = run; run(); if (!V.q) $('q').focus();
@@ -266,7 +280,29 @@ app.addEventListener('paste', e => { // dashes from Notes come off: the page dra
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.fix input,#ttl')) e.target.blur(); const g = e.target.closest('.grip'), k = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (g && k) { e.preventDefault(); const id = g.closest('.fix').dataset.id; DAY.items = C.move(DAY.items, id, k); saveDay(tripOf(V.t), DAY); keep(draw); card(id).querySelector('.grip').focus(); } });
 app.addEventListener('focusout', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && DAY && DAY.items.find(x => x.id === n); if (i && i.k === 'ev' && !i.name) { i.name = evName(i); delete i.own; e.target.value = i.name; saveDay(tripOf(V.t), DAY); }
   setTimeout(() => { if (V.s === 'day' && !DRAG && !VIEW && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY, 1); keep(draw); } } soon(600); }, 350); });
-const keep = f => { const y = scrollY; f(); scrollTo(0, y); };
+const CALM = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.8,.2,1)'; let LAND = null;
+/** Where every card, photo and stretch of words is on the screen. */
+function spots() {
+  const m = new Map(); let c = ''; for (const e of app.querySelectorAll('.page>*,.page .pic')) { const r = e.getBoundingClientRect(), x = { e, r };
+    if (e.dataset.p) { x.in = c; m.set('p' + e.dataset.p, x); } else if (e.dataset.id) { c = 'c' + e.dataset.id; m.set(c, x); } else if (e.classList.contains('gap')) { const t = e.querySelector('textarea').value.trim(); x.alt = 'after ' + c; if (t) m.set('t' + t, x); if (!m.has(x.alt)) m.set(x.alt, x); } } return m;
+}
+/** Everything that has a new place glides there from its old one (0.2 s), and what's new fades in. Only what's on the screen. */
+function glide(was) {
+  const now = spots(), par = new Map(), seen = new Set(), on = r => r.bottom > -40 && r.top < innerHeight + 40, go = (e, k, ms) => e.animate(k, { duration: ms || 200, easing: EASE });
+  for (const [k, { e, r, in: c }] of now) {
+    if (seen.has(e) || !r.width) continue; let o = LAND && LAND.k === k ? LAND : was.get(k); if (o && !o.r.width) o = null; if (!o && k[0] === 't') continue; seen.add(e); const p = par.get(c) || { x: 0, y: 0 };
+    if (!o) { if (k[0] === 'c') par.set(k, { x: 0, y: 0, fresh: 1 }); if (k[0] !== 'a' && !p.fresh && on(r)) go(e, [{ opacity: 0, scale: .97 }, { opacity: 1, scale: 1 }], 160); continue; }
+    const x = o.r.left - r.left, y = o.r.top - r.top, dx = x - p.x, dy = y - p.y, z = c ? o.r.width / (r.width || 1) : 1; if (k[0] === 'c') par.set(k, { x, y }); if (!on(r) && !on(o.r)) continue;
+    if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(z - 1) > .02) { const top = LAND && LAND.k === k; if (top) e.style.zIndex = 2; const a = go(e, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + z + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }]); if (top) a.onfinish = a.oncancel = () => { e.style.zIndex = ''; }; }
+    if (k[0] === 'c' && r.height > o.r.height + 1 && !(LAND && LAND.k === k)) go(e, [{ clipPath: 'inset(0 0 ' + (r.height - o.r.height) + 'px 0 round 18px)' }, { clipPath: 'inset(0 0 0 0 round 18px)' }]);
+  }
+  LAND = null;
+}
+/** Redraws the page in place: same scroll, same spot in each row of photos, and changes glide. */
+const keep = f => {
+  const y = scrollY, at = V.s + V.t + V.y, was = V.s === 'day' && !CALM.matches && !document.hidden ? spots() : null, rows = [...app.querySelectorAll('.fix .strip2')].filter(e => e.scrollLeft).map(e => [e.closest('.fix').dataset.id, e.scrollLeft]);
+  f(); rows.forEach(([id, x]) => { const c = card(id), s = c && c.querySelector('.strip2'); if (s) s.scrollLeft = x; }); scrollTo(0, y); if (was && was.size && V.s + V.t + V.y === at) glide(was); LAND = null;
+};
 let WAIT = false;
 function trimDay() { const t = tripOf(V.t); let c = false; DAY.items.forEach((i, k) => { if (i.k !== 't') return; const v = C.lines(i.t).join('\n'); if (v !== i.t) { i.t = v; c = true; const x = app.querySelector('textarea[data-k="' + k + '"]'); if (x) { x.value = v; x.parentNode.firstChild.innerHTML = mirror(v); } } }); if (c) saveDay(t, DAY); }
 /** Safari pads a textarea's inside by a few pixels: measured once, so the dashes stay beside the right lines. */
@@ -301,40 +337,78 @@ function fillEvents(t, d) { if (d.y > C.today()) return false; const all = CAL.a
 function refresh() { if (V.s !== 'day') { if (V.s !== 'find' && !dlg.open) keep(draw); return; } if (typing() || dlg.open || DRAG || VIEW) { WAIT = true; status(); } else keep(draw); }
 
 let TOWNS; const towns = () => TOWNS || (TOWNS = fetch('places.txt').then(r => r.text()).then(C.readPlaces).catch(() => { TOWNS = null; return []; }));
-/** A photo's big picture (1600 px: sharp on the phone, about a tenth of the original's size) and its small one. */
-async function pictures(f) {
-  const u = URL.createObjectURL(f), i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d');
-  try { i.src = u; await i.decode(); const W = i.naturalWidth, H = i.naturalHeight, k = Math.min(1, 1600 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k); g.drawImage(i, 0, 0, c.width, c.height);
-    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)), full = b && await b.arrayBuffer(), s = 320 / Math.min(W, H); c.width = c.height = 320; g.drawImage(i, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s);
-    return { full, tiny: c.toDataURL('image/jpeg', .76) }; } finally { URL.revokeObjectURL(u); c.width = c.height = 0; i.src = ''; }
+/** Makes a photo's big picture (1600 px: sharp on the phone, about a tenth of the original's size) and its small one, away from the page (a worker), so nothing stutters. */
+const PICS = `onmessage = async e => { const { n, f } = e.data; try { const b = await createImageBitmap(f), W = b.width, H = b.height, k = Math.min(1, 1600 / Math.max(W, H)), s = 320 / Math.min(W, H);
+  const put = async (w, h, q, x, y, a, c) => { const o = new OffscreenCanvas(w, h), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(b, x, y, a, c); return o.convertToBlob({ type: 'image/jpeg', quality: q }); };
+  const w = Math.round(W * k), h = Math.round(H * k), tiny = await put(320, 320, .76, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s), full = await (await put(w, h, .82, 0, 0, w, h)).arrayBuffer(); b.close();
+  postMessage({ n, W, H, full, tiny: new FileReaderSync().readAsDataURL(tiny) }, [full]); } catch (x) { postMessage({ n }); } }`;
+let WK = null, WN = 0; const JOBS = new Map();
+function away(f) {
+  if (WK === null) try { WK = new Worker(URL.createObjectURL(new Blob([PICS], { type: 'text/javascript' }))); WK.onmessage = e => { const j = JOBS.get(e.data.n); if (j) j(e.data.tiny ? e.data : null); }; WK.onerror = () => { WK = 0; JOBS.forEach(j => j(null)); }; } catch (e) { WK = 0; }
+  return WK ? new Promise(ok => { const n = ++WN, t = setTimeout(() => end(null), 2e4), end = r => { clearTimeout(t); JOBS.delete(n); ok(r); }; JOBS.set(n, end); WK.postMessage({ n, f }); }) : null;
 }
-/** Photos you pick: read here on the phone for their time and place, never sent anywhere. Each goes to its own day. */
-async function photos(files) {
-  const t = tripOf(V.t), byDay = {}; let none = 0, out = 0, noPlace = 0, n = 0, put = 0, bad = 0; if (!files.length) return;
-  for (const f of files) {
-    toast('Reading photo ' + ++n + ' of ' + files.length, 1);
-    let x = C.exif(new Uint8Array(await f.slice(0, 262144).arrayBuffer())); if (!x && f.size > 262144) x = C.exif(new Uint8Array(await f.arrayBuffer()));
-    if (!x) { none++; continue; }
-    const p = C.place(x.date, Math.floor(x.sec / 60)), s = p.m * 60 + x.sec % 60;
-    if (p.y < t.start || p.y > (active(t) ? C.today() : C.addDays(span(t).pop(), t.done ? 0 : 30))) { out++; continue; }
-    if (x.lat == null) noPlace++; (byDay[p.y] = byDay[p.y] || []).push({ s, lat: x.lat, lon: x.lon, z: f.size, f });
+const load = (i, u) => new Promise((ok, no) => { i.onload = () => ok(i); i.onerror = () => no(new Error('not a picture')); i.src = u; });
+/** turn: how the phone was held (Exif). Only a plain sideways turn is trusted to the worker, and checked; the rest is done here on the page. */
+async function pictures(f, turn) {
+  const u = URL.createObjectURL(f), i = new Image(); try {
+    if (!turn || turn === 6 || turn === 8) { const r = await away(f); if (r && !turn) return r; if (r && r.W !== r.H) { await load(i, u); if ((r.W > r.H) === (i.naturalWidth > i.naturalHeight)) return r; } }
+    if (!i.src) await load(i, u); await i.decode(); return await shrink(i, i.naturalWidth, i.naturalHeight);
+  } finally { URL.revokeObjectURL(u); i.src = ''; }
+}
+async function shrink(i, W, H) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), k = Math.min(1, 1600 / Math.max(W, H)); c.width = Math.round(W * k); c.height = Math.round(H * k); g.drawImage(i, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .82)), full = b && await b.arrayBuffer(), s = 320 / Math.min(W, H); c.width = c.height = 320; g.drawImage(i, (320 - W * s) / 2, (320 - H * s) / 2, W * s, H * s); const tiny = c.toDataURL('image/jpeg', .76); c.width = c.height = 0; return { full, tiny };
+}
+/**
+ * A video's still, and a short silent preview: up to 14 small frames spread over it, about 0.3 MB whatever its length.
+ * The video itself isn't copied (a minute is some 60 to 200 MB); it stays in Photos. still: called as soon as that one is ready.
+ */
+async function film(f, len, still) {
+  const u = URL.createObjectURL(f), v = document.createElement('video'), c = document.createElement('canvas'); v.muted = v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.append(v);
+  const on = (n, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error(n)), ms); v.addEventListener(n, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener('error', () => { clearTimeout(t); no(new Error('not a video')); }, { once: true }); });
+  const seek = async s => { const p = on('seeked', 6e3); v.currentTime = s; await p; await new Promise(r => { const t = setTimeout(r, 150); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => { clearTimeout(t); r(); }); }); };
+  try {
+    const l = on('loadeddata', 12e3); v.src = u; v.load(); v.play().then(() => v.pause(), () => {}); await l; v.pause(); len = len || v.duration || 1; const W = v.videoWidth, H = v.videoHeight; if (!W) throw new Error('no picture');
+    await seek(Math.min(.3, len / 2)); await still(await shrink(v, W, H));
+    const n = Math.max(4, Math.min(14, Math.round(len * 1.5))), k = Math.min(1, 560 / Math.max(W, H)), fr = []; c.width = Math.round(W * k); c.height = Math.round(H * k); const g = c.getContext('2d');
+    for (let i = 0; i < n; i++) { await seek(len * (i + .5) / n); g.drawImage(v, 0, 0, c.width, c.height); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .62)); if (b) fr.push(await b.arrayBuffer()); }
+    return { ms: Math.round(Math.min(320, len * 1000 / n)), fr };
+  } finally { URL.revokeObjectURL(u); v.removeAttribute('src'); v.load(); v.remove(); c.width = c.height = 0; }
+}
+/** When and where: only the first part of a photo is read, and only the index of a video. */
+const bytes = async (f, a, b) => new Uint8Array(await f.slice(a, b).arrayBuffer());
+const about = async f => C.isVideo(f) ? C.movie((a, b) => bytes(f, a, b), f.size) : C.exif(await bytes(f, 0, 262144));
+/** Photos and videos you pick: read on the phone, on the page at once, each on its own day. Making and keeping their small copies goes on behind it. */
+let KEEPING = Promise.resolve(); // (done when everything picked so far is saved: a backup waits for it)
+function photos(files) { const p = addPics(files); KEEPING = Promise.all([KEEPING, p.catch(() => {})]); return p; }
+async function addPics(files) {
+  const t = tripOf(V.t), byDay = {}; let none = 0, out = 0, noPlace = 0, bad = 0; if (!t || !files.length) return; const slow = setTimeout(() => toast('Reading ' + files.length + ' photos', 1), 500);
+  const got = await Promise.all(files.map(async f => ({ f, x: await about(f).catch(() => null) })));
+  for (const { f, x: q } of got) {
+    const x = q || (!C.isVideo(f) && f.size > 262144 ? C.exif(await bytes(f, 0, f.size)) : null); if (!x) { none++; continue; }
+    const p = C.place(x.date, Math.floor(x.sec / 60)), s = p.m * 60 + x.sec % 60; if (p.y < t.start || p.y > (active(t) ? C.today() : C.addDays(span(t).pop(), t.done ? 0 : 30))) { out++; continue; }
+    if (x.lat == null) noPlace++; const o = { s, lat: x.lat, lon: x.lon, z: f.size, f, turn: x.turn }; if (C.isVideo(f)) o.v = x.len || 1; (byDay[p.y] = byDay[p.y] || []).push(o);
   }
-  const all = Object.values(byDay).flat(), list = all.some(p => p.lat != null) ? await towns() : [];
-  for (const y in byDay) { const d = live(t, y); put += C.addPhotos(d, byDay[y], uid); for (const i of d.items) if (i.k === 'ph' && !i.pl && !i.own && i.lat != null && list.length) i.pl = C.placeName(list, i.lat, i.lon); saveDay(t, d); }
-  if (dlg.open) dlg.close(); if (V.s !== 'home') keep(draw); n = 0;
-  for (const p of all) { toast('Saving photo ' + ++n + ' of ' + all.length, 1); try { const r = await pictures(p.f); await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); const e = document.querySelector('[data-p="' + p.i + '"]'); if (e) e.firstChild.innerHTML = '<img alt="" src="' + r.tiny + '">'; } catch (e) { bad++; } }
-  soon(1500); const nd = Object.keys(byDay).length, was = all.length - put;
-  toast([put ? put + (put === 1 ? ' photo' : ' photos') + ' filled in' + (nd > 1 ? ' over ' + nd + ' days' : '') + '.' : '', was ? was + (was === 1 ? ' was' : ' were') + ' already in, now full size.' : '', out ? out + ' from outside this trip.' : '', none ? none + ' had no date.' : '', bad ? bad + ' couldn’t be saved as pictures.' : '',
-    put && noPlace === all.length ? 'No places in them: in the photo picker, tap Options and turn on Location.' : ''].filter(Boolean).join(' '), 0, 6000);
+  clearTimeout(slow); const all = Object.values(byDay).flat(), had = new Set(); let put = [];
+  for (const y in byDay) { const d = live(t, y); d.items.forEach(i => { if (i.k === 'ph') i.ps.forEach(p => had.add(p.i)); }); C.addPhotos(d, byDay[y], uid); saveDay(t, d); }
+  put = all.filter(p => !had.has(p.i)); all.forEach(p => { FRESH.set(p.i, p.f); if (!p.v && !PIC.has(p.i)) PIC.set(p.i, URL.createObjectURL(p.f)); });
+  if (dlg.open) dlg.close(); if (V.s !== 'home' && V.s !== 'find') keep(draw);
+  const nd = Object.keys(byDay).length, was = all.length - put.length;
+  toast([put.length ? C.count(put) + ' filled in' + (nd > 1 ? ' over ' + nd + ' days' : '') + '.' : '', was ? was + (was === 1 ? ' was' : ' were') + ' already in, now full size.' : '', out ? out + ' from outside this trip.' : '', none ? none + ' had no date.' : '',
+    put.length && noPlace === all.length ? 'No places in them: in the photo picker, tap Options and turn on Location.' : ''].filter(Boolean).join(' '), 0, 6000);
+  const pics = (async () => { for (const p of all) if (!p.v) try { const r = await pictures(p.f, p.turn); await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); await tile(p.i, r.tiny); } catch (e) { bad++; } finally { FRESH.delete(p.i); } })();
+  const vids = (async () => { for (const p of all) if (p.v) { let ok = 0; try { const m = await film(p.f, p.v, async r => { ok = 1; await pSet('t:' + p.i, r.tiny); if (r.full) await pSet('f:' + p.i, r.full); await tile(p.i, r.tiny); }); await pSet('m:' + p.i, m); } catch (e) { if (!ok) bad++; } finally { FRESH.delete(p.i); } } })();
+  if (all.some(p => p.lat != null)) { const list = await towns(); if (list.length) { for (const y in byDay) { const d = live(t, y); let c = 0; for (const i of d.items) if (i.k === 'ph' && !i.pl && !i.own && i.lat != null) { i.pl = C.placeName(list, i.lat, i.lon); c = 1; } if (c) saveDay(t, d); } refresh(); } }
+  await Promise.all([pics, vids]); if (V.s === 'day' || V.s === 'read') thumbs(); soon(800); if (bad) toast(bad + (bad === 1 ? ' couldn’t be saved as a picture.' : ' couldn’t be saved as pictures.') + (bad === 1 ? ' It’s' : ' They’re') + ' still in your Photos.', 0, 5000);
 }
 document.addEventListener('change', e => { if (e.target.matches('[data-photos]')) { const f = [...e.target.files]; photos(f).catch(x => toast('Couldn’t read those photos: ' + x.message)); e.target.value = ''; }
   if (e.target.name === 'ad') { SET.all = e.target.value; saveSet(); }
   if (e.target.dataset.cal) { const c = e.target.dataset.cal; SET.off = SET.off.filter(x => x !== c); if (!e.target.checked) SET.off.push(c); saveSet(); }
   if (e.target.matches('[data-restore]')) { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); } });
 function here(auto) {
-  const t = tripOf(V.t), y = V.y; if (!navigator.geolocation) return toast('This device can’t share its location.');
+  const t = tripOf(V.t), y = V.y; if (!navigator.geolocation) return toast('This device can’t share its location.'); const hb = app.querySelector('[data-a=here]'); if (hb && auto !== 'auto') { hb.disabled = true; hb.lastChild.textContent = 'Finding you'; }
   navigator.geolocation.getCurrentPosition(async p => { const la = +p.coords.latitude.toFixed(4), lo = +p.coords.longitude.toFixed(4), l = await towns(), d = live(t, y); d.here = { lat: la, lon: lo, pl: l.length ? C.placeName(l, la, lo) : '' }; saveDay(t, d, auto === 'auto'); refresh(); },
-    e => toast(e.code === 1 ? 'Location is turned off for this app. You can type the place instead.' : 'Couldn’t find where you are.'), { timeout: 20000, maximumAge: 6e5 });
+    e => { const b = app.querySelector('[data-a=here]'); if (b) { b.disabled = false; b.lastChild.textContent = 'I’m here now'; } if (auto === 'auto') return; toast(e.code === 1 ? 'Location is turned off for this app. You can type the place instead.' : 'Couldn’t find where you are.'); }, { timeout: 20000, maximumAge: 6e5 });
 }
 async function autoHere() { try { if ((await navigator.permissions.query({ name: 'geolocation' })).state === 'granted') here('auto'); } catch (e) { /* only when tapped */ } }
 const spot = d => { const p = d.items.filter(i => i.k === 'ph' && i.lat != null).sort((a, b) => b.ps.length - a.ps.length)[0]; return p || (d.here && d.here.lat != null ? d.here : null); };
@@ -393,11 +467,11 @@ async function sync(out) {
 async function somePics() {
   const all = trips().flatMap(t => daysOf(t).flatMap(d => d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ t: t.id, p }))))), drop = SYNC.drop.slice(0, 200), put = [], get = []; if (!all.length && !drop.length) return 0;
   const on = new Set(SYNC.pics), ks = new Set(await idb('readonly', s => s.getAllKeys()));
-  for (const { t, p } of all) { const i = p.i, have = ks.has('t:' + i); if ((on.has(i) && have) || NOPIC.has(i)) continue;
+  for (const { t, p } of all) { const i = p.i, have = ks.has('t:' + i); if ((!have && FRESH.has(i)) || (on.has(i) && have) || NOPIC.has(i)) continue;
     if (!on.has(i)) { if (put.length >= 5) { if (have) continue; } else { const u = await fitPic(await small(p)); if (u) { put.push({ i, t, u }); continue; } if (have) { NOPIC.add(i); continue; } } } if (!have && get.length < 12) get.push(i); }
   if (!put.length && !get.length && !drop.length) return 0;
   const r = await call(QD_API, 'diaryPics', { put, get, drop }); r.put.forEach(i => on.add(i)); drop.forEach(i => on.delete(i)); r.none.forEach(i => { NOPIC.add(i); on.delete(i); });
-  for (const i in r.pics) { await pSet('t:' + i, r.pics[i]); on.add(i); } SYNC.pics = [...on]; SYNC.drop = SYNC.drop.filter(i => !drop.includes(i)); if (Object.keys(r.pics).length && (V.s === 'day' || V.s === 'read')) thumbs(); return 1;
+  for (const i in r.pics) { await pSet('t:' + i, r.pics[i]); on.add(i); tile(i, r.pics[i]); } SYNC.pics = [...on]; SYNC.drop = SYNC.drop.filter(i => !drop.includes(i)); return 1;
 }
 /** A preview that fits in one cell of the Sheet (49,000 characters); a rare bigger one is squeezed more. */
 async function fitPic(u) {
@@ -420,7 +494,7 @@ const conn = () => '<div class="conn"><label class="field">Your private link<inp
 // ---------- sheets ----------
 const sheet = h => { $('sheet').innerHTML = h; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }, row = (a, n, c, x) => '<button class="row ' + (c || '') + '" data-a="' + a + '"' + (x || '') + '><span>' + n + '</span></button>';
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-let toastT; function toast(s, stay, ms, btns) { const e = $('toast'); e.textContent = s; (btns || []).forEach(([n, f]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { e.classList.remove('on'); f(); }; e.append(b); }); e.classList.toggle('on', !!s); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => { e.classList.remove('on'); }, ms || 3200); }
+let toastT; function toast(s, stay, ms, btns) { const e = $('toast'); e.textContent = s; (btns || []).forEach(([n, f]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { e.classList.remove('on'); f(); }; e.append(b); }); e.classList.toggle('act', !!(btns && btns.length)); e.classList.toggle('on', !!s); clearTimeout(toastT); if (!stay) toastT = setTimeout(() => { e.classList.remove('on'); }, ms || 3200); }
 const newSheet = () => sheet('<h3>New trip</h3><label class="field">Name<input id="tn" autocomplete="off" maxlength="80"></label><label class="field">First day<input id="ts" type="date" value="' + C.today() + '"></label><div class="acts"><button class="btn main" data-a="create">Start</button></div>');
 const pasteSheet = t => sheet('<h3>Paste from Notes</h3><p class="note">' + (t ? 'Lines under “Day 1”, “Day 2” and so on go to those days.' : 'Put the trip’s name on top, then “Day 1”, “Day 2” and so on.') + (t ? '' : '</p><label class="field">First day of the trip<input id="ps" type="date" value="' + C.today() + '"></label><p style="margin:0">') + '</p><label class="field">Your note<textarea id="pt"></textarea></label><div class="acts"><button class="btn main" data-a="import">Add it</button></div>');
 /** The event's own name in the calendar (you may have renamed it here). */
@@ -441,12 +515,12 @@ function undoable(msg, back, more) { const t = tripOf(V.t), y = V.y; toast(msg, 
 function cutCard(id) {
   const t = tripOf(V.t), at = C.flat(DAY.items).findIndex(x => x.id === id), i = DAY.items.find(x => x.id === id); if (!i) return; const own = i.k === 'ev' && evName(i);
   if (i.k === 'ev') (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); changed(t, DAY);
-  undoable(i.k === 'ev' ? 'Event removed.' : i.ps.length === 1 ? 'Photo removed.' : i.ps.length + ' photos removed.', d => { d.hide = (d.hide || []).filter(x => x !== id); if (!d.items.some(x => x.id === id)) d.items = C.putAt(d.items, i, at); }, own ? [['Never fill it in', () => act.never({ dataset: { n: own } })]] : []);
+  undoable(i.k === 'ev' ? 'Event removed.' : i.ps.length === 1 ? (i.ps[0].v ? 'Video' : 'Photo') + ' removed.' : C.count(i.ps) + ' removed.', d => { d.hide = (d.hide || []).filter(x => x !== id); if (!d.items.some(x => x.id === id)) d.items = C.putAt(d.items, i, at); }, own ? [['Never fill it in', () => act.never({ dataset: { n: own } })]] : []);
 }
 function cutPhoto(pid) {
   const t = tripOf(V.t), g = C.groupOf(DAY.items, pid); if (!g) return; if (g.ps.length === 1) return cutCard(g.id);
   const p = g.ps.find(x => x.i === pid); DAY.items = C.dropPhoto(DAY.items, pid); saveDay(t, DAY); const e = document.querySelector('[data-p="' + pid + '"]'); if (e) keep(draw);
-  undoable('Photo removed.', d => { const h = d.items.find(x => x.id === g.id); if (h) { h.ps.push(p); C.fit(h); } else d.items = C.insert(d.items, C.fit(Object.assign({}, g, { ps: [p] }))); });
+  undoable((p.v ? 'Video' : 'Photo') + ' removed.', d => { const h = d.items.find(x => x.id === g.id); if (h) { h.ps.push(p); C.fit(h); } else d.items = C.insert(d.items, C.fit(Object.assign({}, g, { ps: [p] }))); });
 }
 function cutLine(at) { const t = tripOf(V.t), f = C.flat(DAY.items), x = f[at]; if (!x || x.k !== 't') return; f.splice(at, 1); DAY.items = C.tidy(f); changed(t, DAY); undoable('Line removed.', d => { d.items = C.putAt(d.items, x, at); }); }
 
@@ -462,26 +536,27 @@ function lineAt(l) { const k = +l.closest('.gap').querySelector('textarea').data
 function lift() {
   const h = HOLD; if (!h) return; clearTimeout(h.t); HOLD = null; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   const r = h.w.el.getBoundingClientRect(), page = app.querySelector('.page'), top = page.getBoundingClientRect().top + scrollY, g = h.w.line != null ? document.createElement('div') : h.w.el.cloneNode(true);
-  if (h.w.line != null) { g.className = 'line'; g.textContent = C.flat(DAY.items)[h.w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = r.left + 'px'; if (h.w.photo) g.style.height = r.height + 'px'; document.body.append(g); h.w.el.classList.add('held');
+  if (h.w.line != null) { g.className = 'line'; g.textContent = C.flat(DAY.items)[h.w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = g.style.top = 0; if (h.w.photo) g.style.height = r.height + 'px'; document.body.append(g); h.w.el.classList.add('held');
   const ins = document.createElement('div'); ins.className = 'ins'; page.append(ins); const bin = document.createElement('div'); bin.id = 'bin'; bin.textContent = 'Drop here to remove'; document.body.append(bin);
   const slots = [], cards = []; let at = 0;
   DAY.items.forEach((i, k) => { const el = page.children[k], b = el.getBoundingClientRect(), Y = v => v + scrollY - top; if (i.k !== 't') { cards.push({ id: i.id, ph: i.k === 'ph', a: Y(b.top), b: Y(b.bottom), el }); at++; return; }
     const ps = [...el.querySelectorAll('.mir p')].filter(p => p.textContent.replace(/\u200b/g, '').trim()); if (!ps.length) slots.push({ y: Y((b.top + b.bottom) / 2), at }); ps.forEach(p => { slots.push({ y: Y(p.getBoundingClientRect().top), at }); at++; }); if (ps.length) slots.push({ y: Y(ps[ps.length - 1].getBoundingClientRect().bottom), at }); });
-  DRAG = { ...h, g, ins, bin, page, top, slots, cards, dx: h.x - r.left, dy: h.w.line != null ? 20 : h.y - r.top, cy: h.y, cx: h.x }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
+  const f = C.flat(DAY.items), own = h.w.line != null ? h.w.line : f.findIndex(x => h.w.card ? x.id === h.w.card : x.k === 'ph' && x.ps.length === 1 && x.ps[0].i === h.w.photo);
+  DRAG = { ...h, own, g, ins, bin, page, top, slots, cards, dx: h.x - r.left, dy: h.w.line != null ? 20 : h.y - r.top, cy: h.y, cx: h.x }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
 }
 function aim() {
-  const D = DRAG, y = D.cy + scrollY - D.top; D.g.style.top = D.cy - D.dy + 'px'; D.g.style.left = D.cx - D.dx + 'px'; D.cards.forEach(c => c.el.classList.remove('join')); D.to = null;
-  const bin = D.cy > innerHeight - 78; D.bin.classList.toggle('on', bin); D.ins.hidden = true; if (bin) { D.to = { bin: 1 }; return; }
-  const over = D.w.photo && D.cards.find(c => c.ph && y > c.a && y < c.b); if (over) { D.to = { join: over.id }; if (!over.el.contains(D.w.el)) over.el.classList.add('join'); return; }
-  const s = D.slots.reduce((a, b) => Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a); D.to = { at: s.at }; D.ins.hidden = false; D.ins.style.top = s.y + 'px';
+  const D = DRAG, y = D.cy + scrollY - D.top; D.g.style.transform = 'translate3d(' + (D.cx - D.dx) + 'px,' + (D.cy - D.dy) + 'px,0)'; D.to = null; const over = D.cy <= innerHeight - 78 && D.w.photo && D.cards.find(c => c.ph && y > c.a && y < c.b); D.cards.forEach(c => c.el.classList.toggle('join', c === over && !c.el.contains(D.w.el)));
+  const bin = D.cy > innerHeight - 78; D.bin.classList.toggle('on', bin); if (bin || over) D.ins.classList.remove('on'); if (bin) { D.to = { bin: 1 }; return; }
+  if (over) { D.to = { join: over.id }; return; }
+  const s = D.slots.reduce((a, b) => Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a); D.to = { at: s.at }; D.ins.classList.toggle('on', D.own < 0 || (s.at !== D.own && s.at !== D.own + 1)); D.ins.style.transform = 'translateY(' + s.y + 'px)'; // (no line where it already is)
 }
 /** Near the top or bottom of the screen the page scrolls along. */
 function roll() { const D = DRAG; if (!D) return; const y = D.cy, b = innerHeight - 78, v = y < 120 ? (y - 120) / 9 : y > b - 90 && y < b ? (y - b + 90) / 9 : 0; if (v) { scrollBy(0, v); aim(); } D.raf = requestAnimationFrame(roll); }
 function put(go) {
-  const D = DRAG; if (!D) return; DRAG = null; cancelAnimationFrame(D.raf); D.g.remove(); D.ins.remove(); D.bin.remove(); D.w.el.classList.remove('held'); D.cards.forEach(c => c.el.classList.remove('join')); const w = D.w, o = D.to; if (!go || !o) return;
+  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(); D.g.remove(); D.ins.remove(); D.bin.remove(); D.w.el.classList.remove('held'); D.cards.forEach(c => c.el.classList.remove('join')); const w = D.w, o = D.to; if (!go || !o) { if (!CALM.matches && w.line == null) { const r = w.el.getBoundingClientRect(); w.el.animate([{ transform: 'translate(' + (from.left - r.left) + 'px,' + (from.top - r.top) + 'px)' }, { transform: 'none' }], { duration: 200, easing: EASE }); } return; }
   if (o.bin) return w.photo ? cutPhoto(w.photo) : w.card ? cutCard(w.card) : cutLine(w.line);
   const t = tripOf(V.t); let id = w.card; if (w.photo) { id = 'ph' + uid(); DAY.items = C.movePhoto(DAY.items, w.photo, o, id); id = (C.groupOf(DAY.items, w.photo) || {}).id; } else DAY.items = C.moveTo(DAY.items, w.line != null ? w.line : C.flat(DAY.items).findIndex(x => x.id === id), o.at);
-  saveDay(t, DAY); keep(draw); const c = id && card(id); if (c) c.classList.add('land');
+  if (w.card) LAND = { k: 'c' + w.card, r: from }; else if (w.photo) LAND = { k: 'p' + w.photo, r: from }; saveDay(t, DAY); keep(draw); const c = id && card(id); if (c) c.classList.add('land');
 }
 addEventListener('pointermove', e => { if (DRAG && e.pointerId === DRAG.id) { DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else if (HOLD && e.pointerId === HOLD.id && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > (HOLD.now ? 3 : 9)) { if (HOLD.now) { lift(); DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else { clearTimeout(HOLD.t); HOLD = null; } } });
 const endHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD = null; } };
@@ -496,16 +571,28 @@ let VIEW = null;
 function openView(pid) {
   const d = V.s === 'day' ? DAY : daysOf(tripOf(V.t)).find(x => C.groupOf(x.items, pid)), l = d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, i }))); VIEW = { d, l, urls: [], n: Math.max(0, l.findIndex(x => x.p.i === pid)) };
   const v = $('view'); v.innerHTML = '<div class="vbar"><button data-a="closeview" aria-label="Close">' + I.cut + '</button><span id="vn"></span>' + (V.s === 'day' ? '<button data-a="cutview" aria-label="Remove this photo">' + I.bin + '</button>' : '<i style="width:44px"></i>') + '</div><div id="vrow">' + l.map(() => '<div class="slide"></div>').join('') + '</div><p id="vcap"></p>';
-  v.hidden = false; app.inert = $('nav').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; showSlide(); history.pushState(V, '');
+  v.hidden = false; app.inert = $('nav').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; showSlide(); history.pushState(V, ''); v.getAnimations().forEach(a => a.cancel()); if (!CALM.matches) { v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out' }); r.animate([{ scale: .96 }, { scale: 1 }], { duration: 180, easing: EASE }); }
   let y0 = null, x0 = 0; v.onpointerdown = e => { y0 = e.isPrimary ? e.clientY : null; x0 = e.clientX; }; v.onpointerup = e => { if (y0 != null && e.clientY - y0 > 80 && Math.abs(e.clientX - x0) < 70 && !(visualViewport && visualViewport.scale > 1.05)) history.back(); y0 = null; };
 }
 async function showSlide() {
-  const S = VIEW, x = S.l[S.n]; $('vn').textContent = S.l.length > 1 ? S.n + 1 + ' of ' + S.l.length : ''; const cap = [C.fmtTime(x.p.s / 60), x.i.name || x.i.pl].filter(Boolean).join(' · '); $('vcap').textContent = cap;
-  for (const n of [S.n, S.n + 1, S.n - 1]) { const e = $('vrow') && $('vrow').children[n], y = S.l[n]; if (!e || !y || e.firstChild) continue; const s = document.createElement('img'); s.alt = 'Photo from ' + C.fmtTime(y.p.s / 60); e.append(s);
-    const f = await pGet('f:' + y.p.i); if (VIEW !== S) return; if (f) { const u = URL.createObjectURL(new Blob([f], { type: 'image/jpeg' })); S.urls.push(u); s.src = u; } else { y.lo = 1; const k = await small(y.p); if (k) s.src = k; else s.remove(); } }
-  if (VIEW === S && S.l[S.n] === x && x.lo) $('vcap').textContent = cap + '. This is only a small preview. Add this photo again with the button at the top right to see it sharp.';
+  const S = VIEW, x = S.l[S.n]; $('vn').textContent = S.l.length > 1 ? S.n + 1 + ' of ' + S.l.length : ''; const cap = [C.fmtTime(x.p.s / 60), x.i.name || x.i.pl, x.p.v ? C.fmtLen(x.p.v) + ' video' : ''].filter(Boolean).join(' · '); $('vcap').textContent = cap; clearInterval(S.play);
+  await Promise.all([S.n, S.n + 1, S.n - 1].map(async n => {
+    const e = $('vrow') && $('vrow').children[n], y = S.l[n]; if (!e || !y || e.dataset.on) return; e.dataset.on = 1; const alt = (y.p.v ? 'Video' : 'Photo') + ' from ' + C.fmtTime(y.p.s / 60);
+    const show = async u => { const s = new Image(); s.alt = alt; s.src = u; try { await s.decode(); } catch (q) { /* shown anyway */ } if (VIEW === S) e.replaceChildren(s); }, id = y.p.i;
+    const wait = setTimeout(() => { if (PIC.has(id) && !e.firstChild) show(PIC.get(id)); }, 140), f = (!y.p.v && FRESH.get(id)) || await pGet('f:' + id); clearTimeout(wait); if (VIEW !== S) return;
+    if (f) { const u = URL.createObjectURL(f instanceof Blob ? f : new Blob([f], { type: 'image/jpeg' })); S.urls.push(u); await show(u); } else { y.lo = 1; const k = PIC.get(id) || await small(y.p); if (k && VIEW === S) await show(k); } }));
+  if (VIEW !== S || S.l[S.n] !== x) return; if (x.p.v) return playFilm(S, x, cap); if (x.lo) $('vcap').textContent = cap + '. This is only a small preview. Add this photo again with the button at the top right to see it sharp.';
 }
-function shutView() { const S = VIEW; if (!S) return; VIEW = null; S.urls.forEach(u => URL.revokeObjectURL(u)); const v = $('view'); v.hidden = true; v.innerHTML = ''; app.inert = $('nav').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day') { WAIT = false; keep(draw); } }
+/** The video's frames, one after another, round and round while it's the one you're looking at. */
+async function playFilm(S, x, cap) {
+  const m = await pGet('m:' + x.p.i); if (VIEW !== S || S.l[S.n] !== x) return; if (!m || !m.fr || !m.fr.length) { $('vcap').textContent = cap + (FRESH.has(x.p.i) ? '. Its preview is being made.' : '. Add this video again with the button at the top right to see it move.'); return; }
+  const im = await Promise.all(m.fr.map(async b => { const u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })), i = new Image(); S.urls.push(u); i.src = u; try { await i.decode(); } catch (e) { return null; } return i; })), l = im.filter(Boolean); if (VIEW !== S || S.l[S.n] !== x || !l.length) return;
+  const e = $('vrow').children[S.n]; let c = e.querySelector('canvas'), n = 0; if (!c) { c = document.createElement('canvas'); c.width = l[0].naturalWidth; c.height = l[0].naturalHeight; e.append(c); } const g = c.getContext('2d'), step = () => { g.drawImage(l[n], 0, 0); n = (n + 1) % l.length; }; step(); clearInterval(S.play); if (!CALM.matches) S.play = setInterval(step, m.ms);
+}
+function shutView() {
+  const S = VIEW, v = $('view'); if (!S) return; VIEW = null; clearInterval(S.play); app.inert = $('nav').inert = false; document.documentElement.style.overflow = ''; if (V.s === 'day' && (S.cut || WAIT)) { WAIT = false; keep(draw); }
+  const end = () => { if (VIEW) return; S.urls.forEach(u => URL.revokeObjectURL(u)); v.hidden = true; v.innerHTML = ''; }; if (CALM.matches) return end(); const a = v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => { end(); a.cancel(); }; a.oncancel = () => S.urls.forEach(u => URL.revokeObjectURL(u));
+}
 addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') history.back(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
 const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Everything you write is saved on this ' + DEV + ' as you type, and a few seconds later in your own Google account, in a Sheet called QuickDiary.</p><p class="note net">' + netLine() + '</p>' : 'Everything you write is only on this ' + DEV + ' so far. Connect it once and it also saves in your own Google account by itself, and your calendar fills in.</p>') +
   (!KEY || /key/.test(NET + ERR) ? conn() : '') + '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') + row('mylink', 'Copy this diary’s link') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label></div>' +
@@ -513,6 +600,7 @@ const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Every
 async function give(f) { const name = f.name; try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
 /** Everything in one file: the words as diary.json, and every photo. Read back by restore(), also into a new copy of the app. */
 async function makeBackup(say) {
+  await KEEPING;
   const ts = trips(), days = ts.flatMap(t => daysOf(t).map(d => ({ trip: t.id, d }))), z = C.zipper(u => new Blob([u])), ps = days.flatMap(x => x.d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, y: x.d.y })))); let n = 0, got = 0;
   z.add('diary.json', new TextEncoder().encode(JSON.stringify({ app: 'QuickDiary', v: 2, trips: ts, days, set: SET, small: SMALL })));
   for (const x of ps) { say(++n, ps.length); const f = await pGet('f:' + x.p.i), s = await small(x.p); if (f) { z.add('photos/' + x.y + '/' + x.p.i + '.jpg', new Uint8Array(f)); got++; } if (s) z.add('previews/' + x.p.i + '.jpg', Uint8Array.from(atob(s.split(',')[1]), c => c.charCodeAt(0))); }
@@ -546,13 +634,13 @@ const act = {
   here, end() { const a = app.querySelectorAll('.gap textarea'), x = a[a.length - 1]; x.focus(); if (x.value && !/\n$/.test(x.value)) { x.setSelectionRange(x.value.length, x.value.length); if (!document.execCommand('insertText', false, '\n')) { x.value += '\n'; x.dispatchEvent(new Event('input', { bubbles: true })); } } },
   fold(b) { const c = b.closest('.fix'), id = c.dataset.id; SMALL.ex = SMALL.ex.includes(id) ? SMALL.ex.filter(x => x !== id) : [...SMALL.ex, id]; folds(c); }, foldall() { SMALL = { all: anyBig(), ex: [] }; folds(); },
   see(b) { const s = b.closest('.small'); openView((s ? s.querySelector('.pic') : b.parentNode).dataset.p); }, closeview() { history.back(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
-  cutview() { const S = VIEW, p = S.l[S.n].p.i; cutPhoto(p); S.l.splice(S.n, 1); if (!S.l.length) return history.back(); $('vrow').children[S.n].remove(); S.n = Math.min(S.n, S.l.length - 1); $('vrow').scrollLeft = S.n * $('vrow').clientWidth; showSlide(); },
+  cutview() { const S = VIEW, p = S.l[S.n].p.i; S.cut = 1; cutPhoto(p); S.l.splice(S.n, 1); if (!S.l.length) return history.back(); $('vrow').children[S.n].remove(); S.n = Math.min(S.n, S.l.length - 1); $('vrow').scrollLeft = S.n * $('vrow').clientWidth; showSlide(); },
   calset: calSheet, never(b) { const n = C.fold(b.dataset.n).trim(); if (!SET.never.includes(n)) SET.never.push(n); saveSet(); if (dlg.open) dlg.close(); else if (V.s === 'day' && !typing()) { WAIT = false; keep(draw); } toast('It won’t fill in again. To undo: ⋯, What fills in from your calendar.', 0, 5000); }, allow(b) { SET.never = SET.never.filter(x => x !== b.dataset.n); saveSet(); calSheet(); },
   allday() { sheet('<h3>All-day events</h3><div class="list">' + DAY.all.map(n => row('never', 'Never show “' + esc(n) + '”', 'red', ' data-n="' + esc(n) + '"')).join('') + row('calset', 'What fills in from your calendar') + '</div>'); },
   place() { sheet('<h3>Where were you?</h3><label class="field">Place<input id="pl" autocomplete="off" value="' + esc(C.placeLine(DAY)) + '"></label><div class="acts"><button class="btn main" data-a="setplace">Save</button></div>'); },
   setplace() { DAY.place = $('pl').value.trim(); if (!DAY.place) delete DAY.here; saveDay(tripOf(V.t), DAY); dlg.close(); keep(draw); },
   daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + row('place', 'Change the place') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + (KEY ? row('calset', 'What fills in from your calendar') : '') + '</div>'); },
-  tripmenu() { const t = tripOf(V.t); armed = 0; sheet('<h3>' + esc(t.name) + '</h3><label class="field">Name<input id="rn" autocomplete="off" value="' + esc(t.name) + '"></label><label class="field">First day<input id="rs" type="date" value="' + t.start + '"></label><div class="acts"><button class="btn main" data-a="edit">Save</button></div><div class="list">' + photoBtn('row', 'Fill in every day from photos').replace(I.photo, '') + row('paste', 'Paste from Notes') + row('done', t.done ? 'The trip isn’t over' : 'The trip is over') + row('kill', 'Delete the trip', 'red') + '</div>'); },
+  tripmenu() { const t = tripOf(V.t); armed = 0; sheet('<h3>' + esc(t.name) + '</h3><label class="field">Name<input id="rn" autocomplete="off" value="' + esc(t.name) + '"></label><label class="field">First day<input id="rs" type="date" value="' + t.start + '"></label><div class="acts"><button class="btn main" data-a="edit">Save</button></div><div class="list">' + photoBtn('row', 'Add photos and videos to every day').replace(I.photo, '') + row('paste', 'Paste from Notes') + row('done', t.done ? 'The trip isn’t over' : 'The trip is over') + row('kill', 'Delete the trip', 'red') + '</div>'); },
   edit() { const t = tripOf(V.t); t.name = $('rn').value.trim() || t.name; t.start = $('rs').value || t.start; saveTrip(t); dlg.close(); draw(); },
   done() { const t = tripOf(V.t); t.done = !t.done; saveTrip(t); dlg.close(); draw(); },
   kill(b) { if (!armed) { armed = 1; b.firstChild.textContent = 'Tap again to delete it and all its days'; return; } const t = tripOf(V.t); t.del = 1; saveTrip(t); forget(t); dlg.close(); go({ s: 'home' }, 'swap'); },
@@ -569,6 +657,7 @@ const act = {
       $('bk').textContent = r.days + (r.days === 1 ? ' day' : ' days') + ' and ' + r.photos + (r.photos === 1 ? ' photo' : ' photos') + ', ' + (r.file.size / 1048576).toFixed(1) + ' MB.' + (miss ? ' ' + miss + (miss === 1 ? ' older photo is' : ' older photos are') + ' in it as a small preview only.' : '');
       const b = document.createElement('button'); b.className = 'btn main'; b.textContent = 'Save the file'; b.onclick = () => give(r.file); $('bb').append(b); } catch (e) { if ($('bk')) $('bk').textContent = 'That didn’t work: ' + e.message; } }
 };
+document.addEventListener('click', e => { if (e.target.closest('label') && e.target.closest('label').querySelector('[data-photos]')) towns(); }, true); // (the town names are ready by the time you've picked)
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && act[b.dataset.a]) return act[b.dataset.a](b);
   const l = e.target.closest('.dash'); if (l) { const x = l.closest('.gap').querySelector('textarea'), at = x.value.split('\n').slice(0, +l.dataset.l).join('\n').length + (+l.dataset.l ? 1 : 0); x.focus(); x.setSelectionRange(at, at); } });
 
