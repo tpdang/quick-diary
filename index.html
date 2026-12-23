@@ -20,8 +20,9 @@ button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}textarea:focus-visible,input:focus-visible{outline:0}
 svg{display:block;flex:none}
 #app{touch-action:pan-y pinch-zoom}#app,.was>main{max-width:660px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 68px) 20px calc(env(safe-area-inset-bottom) + 40px)}
-/* from page to page (turn): .was is the old one, on its way out */
-.was{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:var(--page)}.was.g{background:var(--group)}.was.top{z-index:4;box-shadow:0 0 34px rgba(0,0,0,.2)}.was.side{background:none}.was.side:not(.deep) .strip{visibility:hidden}
+/* from page to page (turn): .was is the old one, on its way out (its class names must be its own: 'top', which a box's head has too, once bent every page that slid away) */
+.still,.still *,.still *::before,.still *::after{transition:none!important}
+.was{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;background:var(--page)}.was.g{background:var(--group)}.was.leaving{z-index:4;box-shadow:0 0 34px rgba(0,0,0,.2)}.was.side{background:none}.was.side:not(.deep) .strip{visibility:hidden}
 #app.over{position:relative;z-index:3;min-height:100vh;background:var(--page);box-shadow:0 0 34px rgba(0,0,0,.2)}.g #app.over{background:var(--group)}#map.under{z-index:2}
 /* a touch shows at once; a picture that comes in late fades in */
 .btn,.dc,.mtile,.row,.glass button,.strip button{transition:scale .16s,opacity .16s,background-color .16s}.btn:active,.strip button:active{scale:.96}.dc:active,.mtile:active{scale:.985}.glass button:active{opacity:.4}.row:active{background:color-mix(in srgb,var(--text) 9%,transparent)}
@@ -62,7 +63,7 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 @keyframes hit{0%,40%{opacity:.18}100%{opacity:0}}
 /* a fixed point: photos taken together, or a calendar event */
 .fix{position:relative;background:var(--fill);border-radius:18px;padding:10px 12px 12px;margin:4px 0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.fix.ev{padding-bottom:10px}.top{display:flex;align-items:center;gap:10px}.top>div{flex:1;min-width:0}
+.strip2.room{padding-top:80px;margin-top:-72px;padding-bottom:400px;margin-bottom:-400px;pointer-events:none}.fix>.old{position:absolute;left:0;right:0;top:0;z-index:-1;background:var(--fill);pointer-events:none}.fix.ev{padding-bottom:10px}.top{display:flex;align-items:center;gap:10px}.top>div{flex:1;min-width:0}
 .fix input,.fix b{display:block;width:100%;border:0;background:none;padding:0;margin:0;font-size:17px;line-height:1.35;font-weight:600;border-radius:0;-webkit-appearance:none;-webkit-user-select:text;user-select:text;text-overflow:ellipsis;overflow-wrap:break-word}
 .fix input::placeholder{font-weight:400}.fix small{display:block;color:var(--sec);font-size:14px;line-height:1.4}.fix small a{color:var(--acc);text-decoration:none;padding:6px 0;cursor:pointer}
 .grip,.fix .cut{flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--ter)}.grip{touch-action:none;cursor:grab;margin-right:-6px}.fix .cut{margin-right:-12px}
@@ -73,6 +74,18 @@ h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;font-weight:750;margin
 /* shrunk: one slim row, a small stack of its photos in front */
 .ct{display:none}.fold{flex:none;width:36px;height:44px;display:grid;place-items:center;color:var(--ter);margin-right:-10px}.fold svg{transition:transform .18s}.small .fold svg{transform:rotate(-90deg)}
 .fix.small{display:flex;align-items:center;gap:12px;padding:7px 12px}.small .top{flex:1;min-width:0}.small .strip2{order:-1;flex:none;margin:0;padding:0;gap:0;overflow:visible}
+/* an exact place: its name opens Google Maps; while it's being looked up, what's found is right under it */
+.fix .nm{display:block;font-size:17px;line-height:1.35;font-weight:600;color:var(--acc);text-decoration:none;overflow-wrap:break-word}.fix .go{flex:none;display:grid;place-items:center;width:30px;height:44px;margin:0 -4px 0 -6px;color:var(--acc)}
+.fix .ad{display:flex;align-items:baseline;white-space:nowrap}.ad span{overflow:hidden;text-overflow:ellipsis}.ad span+a::before{content:'·';color:var(--sec);margin:0 5px}
+.sug{margin:8px -12px 0;overflow:hidden}.sug .row{min-height:48px;padding:7px 14px;font-size:16px}.sug .row::before,.sug .row+.row::before{content:'';position:absolute;top:0;left:14px;right:0;height:1px;background:var(--sep)}.sug .row small{font-size:14px}.sug .acts{margin:2px 12px 0}.sug .row~.acts{margin-top:8px}.sug .btn{min-height:40px;font-size:15px;font-weight:500;background:var(--card);color:var(--text);text-decoration:none}@media (prefers-color-scheme:dark){.sug .btn{background:#2c2c30}}
+.fix.small:has(.sug){flex-wrap:wrap}.small .sug{order:3;flex:1 0 100%;margin:4px 0 0}
+/* choosing several photos: every photo of a box shows, with a tick */
+.ck{display:none}.sel .strip2{flex-wrap:wrap;overflow:visible}.sel .pic{width:calc((100% - 18px)/4);max-width:none;touch-action:pan-y}.sel .x,.sel .cut,.sel .grip{display:none}.sel .gap{opacity:.38;pointer-events:none}.sel .top>div,.sel .top>a{pointer-events:none}.sel .fix.ev{opacity:.5}.sel small a,.sel .dot{display:none}
+.sel .ck{position:absolute;right:5px;top:5px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1.5px solid #fff;background:rgba(0,0,0,.26);color:transparent;pointer-events:none;transition:background-color .12s}.sel .on>.ck{background:var(--acc);color:var(--on)}.sel .pic img{transition:scale .14s,border-radius .14s}.sel .pic.on{background:color-mix(in srgb,var(--acc) 38%,var(--fill))}.sel .pic.on img{scale:.86;border-radius:9px}
+.all{position:relative;flex:none;width:44px;height:44px;margin-right:-8px}.sel .all .ck{right:10px;top:10px;border-color:var(--ter);background:none}.sel .all.on .ck{border-color:var(--acc);background:var(--acc)}
+.selbar{position:fixed;z-index:6;left:0;right:0;bottom:0;padding:26px 14px calc(env(safe-area-inset-bottom)*.7 + 10px);background:linear-gradient(transparent,var(--page) 34%);animation:up .24s cubic-bezier(.2,.8,.2,1)}.selbar[hidden]{display:none}.selbar>div{display:flex;align-items:center;gap:8px;max-width:632px;margin:0 auto}.selbar b{flex:1;min-width:0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:6px}.selbar .btn{transition:opacity .15s}.selbar .btn:disabled{opacity:.4;pointer-events:none}.selbar .bin{padding:0 13px;color:var(--red)}#selbar:not([hidden])~#toast{bottom:calc(env(safe-area-inset-bottom) + 82px)}
+.done{padding:0 18px!important;font-weight:650;color:var(--acc)}.th{flex:none!important;width:42px;height:42px;border-radius:10px;overflow:hidden;background:var(--sep)}.th img{display:block;width:100%;height:100%;object-fit:cover}
+.ghost.stack{overflow:visible}.ghost.stack::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:12px;background:var(--fill);rotate:5deg;box-shadow:0 0 0 1.5px var(--sep)}.ghost .n{position:absolute;right:-8px;top:-8px;z-index:1;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--acc);color:var(--on);font-size:15px;font-weight:700;line-height:26px;text-align:center}.ghost .ck{display:none!important}.strip button.join{background:color-mix(in srgb,var(--acc) 34%,var(--page));box-shadow:inset 0 0 0 2px var(--acc)}
 .small .pic{width:38px;border-radius:9px;box-shadow:0 0 0 2px var(--fill)}.small .pic+.pic{margin-left:-20px}.small .pic:nth-child(n+4),.small .x,.small small a,.small .dot{display:none}.small .ct{display:inline}.small small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* dragging */
 .dash{position:absolute;left:-24px;top:0;width:24px;height:1.46em;pointer-events:auto;cursor:grab;-webkit-touch-callout:none}
@@ -134,11 +147,11 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 @media print{nav,.acts,#toast{display:none}#app{padding:0;max-width:none}}
 </style></head><body>
-<nav><div id="nav"></div></nav><main id="app"></main><div id="map" hidden></div><dialog id="dlg"><div id="sheet"></div></dialog><div id="view" role="dialog" aria-label="Photo" hidden></div><div id="toast" role="status"></div><input id="pick" type="file" accept="image/*,video/*" multiple data-photos tabindex="-1" aria-hidden="true">
+<nav><div id="nav"></div></nav><main id="app"></main><div id="map" hidden></div><dialog id="dlg"><div id="sheet"></div></dialog><div id="view" role="dialog" aria-label="Photo" hidden></div><div id="selbar" class="selbar" hidden><div><b id="seln" role="status"></b><button class="btn main" data-a="selbox">New box</button><button class="btn" data-a="selmove">Move</button><button class="btn bin" data-a="selcut" aria-label="Remove"></button></div></div><div id="toast" role="status"></div><input id="pick" type="file" accept="image/*,video/*" multiple data-photos tabindex="-1" aria-hidden="true">
 <script src="core.js"></script><script src="story.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.8.5';
+const VERSION = 'v0.9.0';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -148,6 +161,7 @@ const svg = (d, s) => '<svg width="' + (s || 22) + '" height="' + (s || 22) + '"
 const I = { back: svg('<path d="M15 4.5 7.5 12l7.5 7.5"/>'), find: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'),
   addphoto: svg('<path d="M20.5 12.5V17a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3H13"/><path d="m4 17.2 4.6-4.6 3.9 3.9 2.3-2.3 4.4 4.4M19 2.8v6.4M15.8 6h6.4"/>'),
   shrink: svg('<path d="M4 12h16M12 2.5v5.2M9.2 5.4 12 8.2l2.8-2.8M12 21.5v-5.2M9.2 18.6 12 15.8l2.8 2.8"/>'), grow: svg('<path d="M4 12h16M12 8.4V3M9.2 5.6 12 2.8l2.8 2.8M12 15.6V21M9.2 18.4 12 21.2l2.8-2.8"/>'), down: svg('<path d="m6 9 6 6 6-6"/>', 17),
+  addpin: svg('<path d="M18.2 12.2C17 16.4 11.5 21 11.5 21s-7-6-7-11.5A7 7 0 0 1 12.6 2.6"/><circle cx="11.5" cy="9.7" r="2.2"/><path d="M18.5 2.8v6.4M15.3 6h6.4"/>'), pick: svg('<circle cx="12" cy="12" r="8.7"/><path d="m8.3 12.3 2.6 2.6 4.9-5.3"/>'), tick: svg('<path d="m5.5 12.6 4.3 4.3L18.5 8" stroke-width="3.2"/>', 15),
   photo: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><path d="M15.5 9.5h.01" stroke-width="2.6"/>', 20), pin: svg('<path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21Z"/><circle cx="12" cy="9.7" r="2.2"/>', 20),
   x: svg('<path d="M6 6l12 12M18 6 6 18" stroke-width="3"/>', 12), play: '<svg width="9" height="10" viewBox="0 0 9 10" fill="currentColor" aria-hidden="true"><path d="M.8.9v8.2c0 .6.6.9 1.1.6l6.6-4.1c.5-.3.5-.9 0-1.2L1.9.3C1.4 0 .8.3.8.9Z"/></svg>', cut: svg('<path d="M6 6l12 12M18 6 6 18"/>', 17), grip: svg('<path d="M5 8.5h14M5 15.5h14"/>', 20), bin: svg('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', 21),
   cal: svg('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>', 20), go: '<span style="flex:none;color:var(--ter)">' + svg('<path d="m9 5 7 7-7 7"/>', 16) + '</span>' };
@@ -162,9 +176,11 @@ let TRIPS = store.get('trips', []), CAL = store.get('cal', null), SET = store.ge
 const APP = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 /**
  * An iPhone can start a Home Screen app one status bar too short, with an empty strip below it (WebKit bugs 254868 and 313800; the owner's screenshots, 2026-12-23). A page as tall as the screen makes it grow within a second
- * (min-height above; measured by others on the same size of iPhone). Where it doesn't, the map fades into that strip (.short), and Settings says how tall the app is (TALL). What's fixed to both edges is measured too: the two can differ.
+ * (min-height above; measured by others on the same size of iPhone). On the owner's it doesn't (iOS 27, twice): the map fades into that strip (.short), and the first screen and Settings say how tall the app is (GAP). What's fixed to both edges is
+ * measured too, and the iPhone's real height comes from its width: the owner's app saw no difference between the two it was told.
  */
-let TALL = 0; const short = () => { const r = document.documentElement, e = document.createElement('i'); e.style.cssText = 'position:fixed;top:0;bottom:0;visibility:hidden'; document.body.append(e); TALL = Math.min(innerHeight, e.offsetHeight); e.remove(); const n = APP && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth ? screen.height - TALL : 0; r.classList.toggle('app', !!APP); r.classList.toggle('short', n > 30 && n < 90); }; short(); addEventListener('resize', short); [400, 1200, 3000].forEach(ms => setTimeout(short, ms));
+const REAL = { 440: 956, 430: 932, 428: 926, 420: 912, 414: 896, 402: 874, 393: 852, 390: 844, 375: 812, 360: 780 };
+let TALL = 0, GAP = ''; const short = () => { const r = document.documentElement, e = document.createElement('i'); e.style.cssText = 'position:fixed;top:0;bottom:0;visibility:hidden'; document.body.append(e); TALL = Math.min(innerHeight, e.offsetHeight); e.remove(); const n = APP && /iPhone/.test(navigator.userAgent) && innerHeight > innerWidth ? Math.max(screen.height, REAL[innerWidth] || 0) - TALL : 0; r.classList.toggle('app', !!APP); r.classList.toggle('short', n > 30 && n < 90); GAP = n > 30 && n < 90 ? [TALL, innerHeight, screen.height].join('/') : ''; }; short(); addEventListener('resize', short); [400, 1200, 3000].forEach(ms => setTimeout(short, ms));
 /** In Safari on the iPhone the address keeps the key, so Add to Home Screen takes it along and the new icon opens with everything in it. */
 const carry = () => { if (KEY && !APP && /iPhone|iPad|iPod/.test(navigator.userAgent) && location.hash !== '#k=' + KEY) history.replaceState(history.state, '', location.pathname + '#k=' + KEY); };
 { const m = location.hash.match(/^#k=([\w-]+)/); // the link from QuickCal brings its key; in the Home Screen app it's then taken off the address
@@ -201,10 +217,20 @@ async function sweep() {
 // ---------- screens ----------
 let V = { s: 'home' }, DAY = null;
 /** kind: how it moves ('' not at all); left out, kindOf decides. */
-const go = (v, how, kind) => { leave(); const back = how === 'swap'; if (!back) { V.top = scrollY; history.replaceState(V, ''); } turn(kind == null ? kindOf(V, v, back) : kind, v, () => { V = v; if (back) history.replaceState(v, ''); else history.pushState(v, ''); draw(); scrollTo(0, back && v.top || 0); toLast(); hitAt(); }); };
-/** OURS: a step back that a button of the app asked for. The iPhone's own swipe from the edge has already moved the page, so that isn't done twice. */
-let OURS = 0; const goBack = () => { OURS = 1; history.back(); }; history.scrollRestoration = 'manual'; addEventListener('touchstart', () => {}, { passive: true }); // (without this the iPhone shows no :active)
-addEventListener('popstate', e => { const ours = OURS, v = e.state || { s: 'home' }; OURS = 0; if (VIEW) return shutView(ours); leave(); if (dlg.open) dlg.close(); turn(ours ? kindOf(V, v, 1) : '', v, () => { V = v; draw(); scrollTo(0, V.top || 0); toLast(); hitAt(); }); });
+/** Every step knows how deep it is (n) and the page it came from (p). The back button really goes back: until v0.8.5 it put the page above over the one you were on, so the iPhone's swipe came by the same page again and again (owner, 2026-12-23). */
+const bare = v => { const o = { ...v }; delete o.p; return o; };
+const go = (v, how, kind) => { leave(); const back = how === 'swap'; if (!back) { V.top = scrollY; note(); } turn(kind == null ? kindOf(V, v, back) : kind, v, () => { v.n = (V.n || 0) + (back ? 0 : 1); v.p = back ? V.p : bare(V); v.on = C.today(); V = PATH[v.n] = v; PATH.length = v.n + 1; note(!back); draw(); scrollTo(0, back && v.top || 0); toLast(); hitAt(); }); };
+/** PATH: the pages from the first to this one. note: V goes in the iPhone's history, over this step (or as a new one). Everything about history waits its turn in LATER while a step back is on its way (AWAY). */
+let PATH = [], AWAY = 0, LATER = [], awayT = 0; const hist = f => { if (AWAY) LATER.push(f); else f(); }, note = fresh => { const v = V; hist(() => { if (fresh) history.pushState(v, ''); else history.replaceState(v, ''); }); };
+const arrived = () => { clearTimeout(awayT); AWAY = 0; while (LATER.length && !AWAY) LATER.shift()(); }, stepBack = () => hist(() => { AWAY = 1; awayT = setTimeout(arrived, 1500); history.back(); });
+/** On the page before this one, drawn as it was left. */
+const arrive = (v, kind) => { leave(); if (dlg.open) dlg.close(); turn(kind, v, () => { V = PATH[v.n || 0] = v; PATH.length = (v.n || 0) + 1; draw(); scrollTo(0, V.top || 0); toLast(); hitAt(); }); };
+/** A step back that a button of the app asked for: the page is there at once, the iPhone's history follows. Its own swipe from the edge (popstate) has already moved the page, so that isn't done twice. */
+let OURS = 0; const goBack = () => { if (VIEW) { shutView(1); return stepBack(); } const v = PATH[V.n - 1]; if (v) { arrive(v, kindOf(V, v, 1)); return stepBack(); } OURS = 1; history.back(); }; history.scrollRestoration = 'manual'; addEventListener('touchstart', () => {}, { passive: true }); // (without this the iPhone shows no :active)
+addEventListener('popstate', e => {
+  if (AWAY) return arrived(); const ours = OURS; let v = e.state || { s: 'home', n: 0 }; OURS = 0; if (VIEW) return shutView(ours); if (v.view) return stepBack(); // (forward to a photo that was closed: not a page)
+  if (V.n - v.n > 1 && V.p) { v = PATH[v.n + 1] || { ...V.p, n: v.n + 1, p: bare(v) }; history.pushState(v, ''); } // (Safari's swipe jumps over steps made without a tap, like the ones the app starts with: the page in between is put back)
+  arrive(v, ours ? kindOf(V, v, 1) : ''); });
 const kindOf = (a, b, back) => a.s === 'map' && b.s === 'map' ? '' : b.s === 'map' ? back ? 'pop' : 'grow' : a.s === 'map' ? back ? 'shrink' : 'push' : b.s === 'find' || (a.s === 'find' && back) ? 'fade' : a.s === 'day' && b.s === 'day' && a.t === b.t ? a.y === b.y ? '' : 'side' : back ? 'pop' : 'push';
 let TURN = null, SOFT = 0, HIT = null, STILL = null; /* STILL: settled once nothing moves; heavy work, like making the map, waits for it */ const SWIFT = 'cubic-bezier(.3,.78,.1,1)', hitAt = () => { if (HIT) HIT.scrollIntoView({ block: 'center', behavior: 'instant' }); HIT = null; };
 /** What the map grows out of and goes back into: its picture on the trip page, or the photo card whose Map was tapped. */
@@ -215,7 +241,7 @@ const seat = id => { const e = V.s === 'trip' ? app.querySelector('.mtile') : id
  * f draws the new page. It's there and works at once; only what was there before is still on its way out.
  */
 function turn(how, v, f) {
-  if (TURN) TURN(); if (!how || CALM.matches || document.hidden) return f(); if (innerWidth > 760 && !GLIDE && /push|pop|side/.test(how)) how = 'fade';
+  if (TURN) TURN(); if (v.s === 'map' && $('map').hidden) $('map').classList.toggle('calm', how !== 'grow'); if (!how || CALM.matches || document.hidden) { const c = document.documentElement.classList; c.add('still'); f(); requestAnimationFrame(() => requestAnimationFrame(() => c.remove('still'))); return; } // (the iPhone's own swipe: it's there, whole, at once) if (innerWidth > 760 && !GLIDE && /push|pop|side/.test(how)) how = 'fade';
   const W = innerWidth, y0 = scrollY, g = GLIDE, map = $('map'), was = V, onMap = was.s === 'map', from = how === 'grow' ? seat(v.card) : null, extra = [], all = [], look = e => e.innerHTML.replace(/ aria-label="[^"]*"/g, ''), bar = [...$('nav').children].map(e => ({ e, r: e.getBoundingClientRect(), k: look(e) })); let old = map;
   if (!onMap) { // the old page's own elements, moved aside as they are
     const m = document.createElement('main'), rows = [...app.querySelectorAll('.strip,.strip2')].filter(e => e.scrollLeft).map(e => [e, e.scrollLeft]); old = document.createElement('div'); old.className = 'was' + (document.body.className === 'g' ? ' g' : ''); old.inert = true; m.style.marginTop = -scrollY + 'px'; m.append(...app.childNodes); m.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); old.append(m); document.body.append(old); extra.push(old); rows.forEach(([e, x]) => { e.scrollLeft = x; });
@@ -225,19 +251,19 @@ function turn(how, v, f) {
   for (let i = 0; i < 2; i++) { const n = $('nav').children[i], o = bar[i]; if (n && o && look(n) === o.k) continue; if (n && n.matches('.glass')) run(n, plain, 200);
     if (o && o.e.matches('.glass')) { Object.assign(o.e.style, { position: 'fixed', left: o.r.left + 'px', top: o.r.top + 'px', width: o.r.width + 'px', height: o.r.height + 'px', margin: 0, pointerEvents: 'none' }); o.e.inert = true; $('nav').parentNode.append(o.e); extra.push(o.e); run(o.e, [{ opacity: 1 }, { opacity: 0 }], 140); } }
   if (how === 'push') { app.classList.add('over'); if (onMap) map.classList.add('under'); main = run(app, [X(W), X(0)], 300); run(old, [X(0), X(-W * .28)], 300); }
-  else if (how === 'pop') { old.classList.add('top'); main = run(old, [X(0), X(W)], 280); run(now, [X(-W * .28), X(0)], 280); }
+  else if (how === 'pop') { old.classList.add('leaving'); main = run(old, [X(0), X(W)], 280); run(now, [X(-W * .28), X(0)], 280); }
   else if (how === 'side') {
     old.classList.add('side'); const s = V.y > was.y ? W : -W, st = app.querySelector('.strip'), o = old.querySelector('.strip'), c = st && st.querySelector('[aria-current]'); const x0 = g ? g.dx : 0, deep = y0 > 62, ms = g ? Math.max(150, Math.min(280, (W - Math.abs(x0)) / Math.max(1.2, Math.abs(g.v)))) : 280; // (deep: scrolled down, so the days at the top come in with the rest)
     [...old.firstChild.children].forEach(e => { if (e !== o) run(e, [X(x0), X(-s)], ms); }); [...app.children].forEach(e => { if (e !== st || deep) main = run(e, [X(s + x0), X(0)], ms); }); if (st && !deep && y0 > 1) run(st, [{ transform: 'translateY(' + -y0 + 'px)' }, { transform: 'none' }], ms);
-    if (st && o) { const x = st.scrollLeft; st.scrollLeft = o.scrollLeft; st.scrollTo({ left: x, behavior: 'smooth' }); } if (c) run(c, [{ backgroundColor: 'transparent' }, {}], 200, { fill: 'none' });
-  } else if (how === 'fade') { old.classList.add('top'); main = run(old, [{ opacity: 1 }, { opacity: 0 }], 180, { easing: 'ease-out' }); }
+    if (st && o) { const x = st.scrollLeft; st.scrollLeft = o.scrollLeft; st.scrollTo({ left: x, behavior: 'smooth' }); } if (c) run(c, [{ backgroundColor: 'transparent' }, {}], 200, { fill: 'none' }); { const q = st && was.y && st.querySelector('[data-y="' + was.y + '"]'); if (q && q !== c) run(q, [{ backgroundColor: getComputedStyle(c).backgroundColor }, {}], 200, { fill: 'none' }); }
+  } else if (how === 'fade') { old.classList.add('leaving'); main = run(old, [{ opacity: 1 }, { opacity: 0 }], 180, { easing: 'ease-out' }); }
   else { // the map: its edges go from the small picture's to the screen's, or the other way round
     const out = how === 'shrink', s = out ? seat(was.card) : from, H = map.clientHeight, mc = map.querySelector('.mc'), o = out ? { direction: 'reverse' } : null;
     if (!s) main = run(map, [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], out ? 180 : 220, o);
     else {
       const r = s.r, dx = r.left + r.width / 2 - W / 2, dy = r.top + r.height / 2 - H * .43, ms = out ? 290 : 330, ez = out ? { direction: 'reverse', easing: 'cubic-bezier(.9,0,.7,.22)' } : null, c = out ? s.e.cloneNode(true) : s.e, rows = out ? [] : [...c.querySelectorAll('.strip2')].map(e => [e, e.scrollLeft]); // (played backwards, a curve has to be turned round too)
       main = run(map, [{ clipPath: 'inset(' + r.top + 'px ' + (W - r.right) + 'px ' + (H - r.bottom) + 'px ' + r.left + 'px round 20px)' }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], ms, ez); if (mc) run(mc, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.92)' }, { transform: 'none' }], ms, ez);
-      Object.assign(c.style, { position: 'absolute', zIndex: 5, left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, pointerEvents: 'none', animation: 'none' }); map.append(c); const hold = !out && !map.classList.contains('ready'); if (hold) c.classList.add('wait'); else extra.push(c); rows.forEach(([e, x]) => { e.scrollLeft = x; }); // (hold: the map is still to be made; its picture stays till it's there)
+      const gapOf = getComputedStyle(s.e).margin; Object.assign(c.style, { position: 'absolute', zIndex: 5, left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0, pointerEvents: 'none', animation: 'none' }); if (!out) { const q = document.createElement('div'); q.style.cssText = 'height:' + r.height + 'px;margin:' + gapOf + ';'; c.before(q); } map.append(c); const hold = !out && !map.classList.contains('ready'); if (hold) c.classList.add('wait'); else extra.push(c); rows.forEach(([e, x]) => { e.scrollLeft = x; }); // (hold: the map is still to be made; its picture stays till it's there)
       if (hold) c.style.transform = 'translate(' + -dx + 'px,' + -dy + 'px) scale(1.12)';
       run(c, [{ transform: 'none' }, { transform: 'translate(' + -dx + 'px,' + -dy + 'px) scale(1.12)' }], ms, ez); if (!hold) run(c, [{ opacity: 1 }, { opacity: 0 }], 170, out ? { direction: 'reverse', delay: ms - 190, easing: 'linear' } : { easing: 'linear' });
     }
@@ -256,11 +282,13 @@ function beside(t, y, dir, deep) {
   const d = getDay(t, y), w = document.createElement('div'), m = document.createElement('main'); fillEvents(t, d); if (!C.inOrder(d.items)) d.items = C.order(d.items); w.className = 'was side' + (deep ? ' deep' : ''); w.inert = true; m.innerHTML = dayHtml(t, d, strip(t));
   const a = m.querySelector('#sv'), b = $('sv'); if (b) { a.hidden = b.hidden; a.textContent = b.textContent; } m.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); w.append(m); document.body.append(w); centre(m); m.style.transform = 'translateX(' + dir * innerWidth + 'px)'; thumbs(m, d); return { w, m, dir, y };
 }
+/** On the trip page: the first small pictures of its days, a few at a time, so a day slides in with its photos. */
+async function ahead(t) { await STILL; for (const d of daysOf(t)) for (const g of d.items.filter(i => i.k === 'ph').slice(0, 4)) { if (V.s !== 'trip' || V.t !== t.id || PIC.size > 500) return; await Promise.all(g.ps.slice(0, 4).filter(p => !PIC.has(p.i) && !FRESH.has(p.i)).map(async p => { const u = await small(p); if (u && !PIC.has(p.i)) PIC.set(p.i, u); })); } }
 /** The first small pictures of the days on both sides are looked up ahead, so they're there when you swipe. */
 function warm(t) { clearTimeout(WARM); WARM = setTimeout(async () => { if (V.s !== 'day' || V.t !== t.id) return; const l = strip(t), k = l.indexOf(V.y); for (const y of [l[k + 1], l[k - 1]]) if (y) for (const p of getDay(t, y).items.filter(i => i.k === 'ph').slice(0, 4).flatMap(i => i.ps.slice(0, 4))) if (!PIC.has(p.i) && !FRESH.has(p.i)) { const u = await small(p); if (u && !PIC.has(p.i)) PIC.set(p.i, u); } }, 450); }
 app.addEventListener('touchstart', e => {
   const p = e.touches[0], a = e.target, el = a.closest ? a : a.parentNode; if (V.s !== 'day' || e.touches.length > 1 || DRAG || SWIPE || p.clientX < 24 || p.clientX > innerWidth - 24 || el.closest('.strip,.grip') || (el === document.activeElement && typing()) || (visualViewport && visualViewport.scale > 1.05)) return;
-  const x = p.clientX, y = p.clientY, t0 = e.timeStamp, row = el.closest('.strip2'), W = innerWidth, X = n => 'translate3d(' + n + 'px,0,0)'; let S = null; // (3d: the graphics chip moves it, nothing is painted again)
+  if (SEL) return; const x = p.clientX, y = p.clientY, t0 = e.timeStamp, row = el.closest('.strip2'), W = innerWidth, X = n => 'translate3d(' + n + 'px,0,0)'; let S = null; // (3d: the graphics chip moves it, nothing is painted again)
   const off = () => { a.removeEventListener('touchmove', move); a.removeEventListener('touchend', up); a.removeEventListener('touchcancel', stop); };
   const place = dx => { S.kids.forEach(k => { k.style.transform = X(dx); }); Object.values(S.by).forEach(b => { b.m.style.transform = X(b.dir * W + dx); }); };
   const move = e => {
@@ -289,7 +317,7 @@ function bye(e, k, ms, z) {
   const r = e && !CALM.matches && !document.hidden && e.getBoundingClientRect(); if (!r || !r.width) return; const g = e.cloneNode(true); [g, ...g.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id')); g.inert = true;
   Object.assign(g.style, { position: 'fixed', zIndex: z || 4, translate: 'none', scale: 'none', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', maxWidth: 'none', margin: 0, animation: 'none', pointerEvents: 'none' }); document.body.append(g); const a = g.animate(k || [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .94 }], { duration: ms || 150, easing: 'ease-in', fill: 'forwards' }); a.onfinish = a.oncancel = () => g.remove();
 }
-function leave() { if (V.s === 'day' && DAY && tripOf(V.t)) trimDay(); }
+function leave() { if (V.s === 'day' && DAY && tripOf(V.t)) trimDay(); if (SEL) { SEL = null; bar(); } EDIT = ''; FOUND = []; if (MAP) MAP.quit(); }
 const nav = (l, r) => { $('nav').innerHTML = (l || '<i></i>') + (r ? '<div class="glass">' + r + '</div>' : ''); };
 const B = (a, i, n) => '<button data-a="' + a + '" aria-label="' + n + '">' + i + '</button>', back = n => '<div class="glass">' + B('back', I.back, n) + '</div>';
 function draw() {
@@ -310,10 +338,14 @@ function mapTile(t) {
 }
 let TILE = {}, TT = 0;
 async function mapPic(t) { const r = await pGet('s:' + t.id); if (!r || !r.b) return; if (TILE.u && TILE.h === r.h && TILE.t === t.id) return; if (TILE.u) URL.revokeObjectURL(TILE.u); TILE = { t: t.id, h: r.h, u: URL.createObjectURL(new Blob([r.b], { type: 'image/jpeg' })) }; const e = V.s === 'trip' && V.t === t.id && app.querySelector('.mtile'); if (!e) return; const i = new Image(); i.alt = ''; i.className = 'in'; i.src = TILE.u; try { await i.decode(); } catch (x) { return; } if (!e.isConnected) return; const old = e.firstChild, off = () => old.remove(); old.after(i); if (CALM.matches) off(); else i.addEventListener('animationend', off); }
-function mapSoon(t) { mapPic(t); clearTimeout(TT); TT = setTimeout(() => mapJs().then(m => { if (V.s === 'trip' && V.t === t.id && !VIEW && !DRAG && !picking() && app.querySelector('.mtile')) m.preview(t, () => mapPic(t)); }, () => {}), 700); }
+/** Making the map's picture is heavy work: only once nothing was touched for a few seconds, and a touch calls it off. (It used to start right after the page opened, and froze the way into a day for up to 0.3 s: owner, 2026-12-23, "clicking on a day has a bugged animation".) */
+let TOUCHED = 0; addEventListener('pointerdown', () => { TOUCHED = performance.now(); if (MAP) MAP.quit(); }, { passive: true, capture: true });
+function mapSoon(t) {
+  mapPic(t); clearTimeout(TT); const from = performance.now(), here = () => V.s === 'trip' && V.t === t.id && app.querySelector('.mtile'), next = () => { if (!here()) return; const left = 3000 - (performance.now() - Math.max(from, TOUCHED)); if (left > 0 || VIEW || DRAG || dlg.open || picking() || KEPT < 1) { TT = setTimeout(next, Math.max(left, 800)); return; } mapJs().then(m => { if (here()) m.preview(t, () => mapPic(t)); }, () => {}); }; TT = setTimeout(next, 3000);
+}
 function drawHome() {
   const l = trips(); nav('', (l.length ? B('find', I.find, 'Search') : '') + B('settings', I.more, 'Settings'));
-  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + ' <small class="ver">' + VERSION + '</small></h1>' + (l.length ? '<div class="list">' + l.map(t => { const d = daysOf(t).filter(filled), n = d.length ? span(t).length : 0, ps = C.count(d.flatMap(x => x.items.flatMap(i => i.k === 'ph' ? i.ps : []))); // (the same number of days as on the trip's own page)
+  app.innerHTML = '<h1>' + (l.length ? 'Trips' : 'QuickDiary') + ' <small class="ver">' + VERSION + (GAP ? ' · ' + GAP : '') + '</small></h1>' + (l.length ? '<div class="list">' + l.map(t => { const d = daysOf(t).filter(filled), n = d.length ? span(t).length : 0, ps = C.count(d.flatMap(x => x.items.flatMap(i => i.k === 'ph' ? i.ps : []))); // (the same number of days as on the trip's own page)
     return '<button class="row" data-a="trip" data-id="' + t.id + '"><span><b>' + esc(t.name) + '</b><small>' + [C.at(t.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), n ? n + (n === 1 ? ' day' : ' days') : '', ps].filter(Boolean).join(' · ') + '</small></span>' + I.go + '</button>'; }).join('') + '</div>'
     : '<p class="note">Write down each day of a trip at night, one line per thing. Your calendar and photos fill in the times and places around it.</p>') +
     (KEY ? '' : conn().replace('<label', '<b>Save it online</b><p class="note">Connect it once, and everything you write also saves in your own Google account by itself. A diary that’s already there loads.</p><label')) +
@@ -325,7 +357,7 @@ function drawTrip(t) {
     '<div class="acts">' + (on ? '<button class="btn main" data-a="write">Write today</button>' : ys.length < 2 && !filled(getDay(t, ys[0])) ? photoBtn('btn main', 'Add photos') : '') + '' + (tile ? '' : '<button class="btn" data-a="map">Map</button>') + '<button class="btn" data-a="read">Read it all</button><button class="btn" data-a="share">Share</button></div>' + tile +
     '<div class="days' + (DAYS === 'small' ? ' s' : '') + '">' + ys.map(y => { const d = getDay(t, y), w = d.items.filter(i => i.k === 't').flatMap(i => C.lines(i.t)), where = [d.title ? C.fmtDay(y) : '', C.placeLine(d)].filter(Boolean).join(' · ');
       return '<button class="dc" data-a="day" data-y="' + y + '">' + collage(d) + '<span class="dt"><span class="num">Day<b>' + (C.daysBetween(t.start, y) + 1) + '</b></span><span><b>' + esc(d.title || C.fmtDay(y, true)) + '</b>' + (where ? '<small class="d">' + esc(where) + '</small>' : '') + '<small class="w">' + esc(w.length ? w.join(' · ') : 'Nothing written yet') + '</small></span></span></button>'; }).join('') + '</div><p class="note net">' + netLine() + '</p>';
-  nav(back('All trips'), (app.querySelector('.days .pic') ? B('daysize', DAYS === 'small' ? I.grow : I.shrink, DAYS === 'small' ? 'Large pictures' : 'Small pictures') : '') + B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options')); thumbs(); sharpen(); mapSoon(t);
+  nav(back('All trips'), (app.querySelector('.days .pic') ? B('daysize', DAYS === 'small' ? I.grow : I.shrink, DAYS === 'small' ? 'Large pictures' : 'Small pictures') : '') + B('find', I.find, 'Search this trip') + B('tripmenu', I.more, 'Trip options')); thumbs(); sharpen(); mapSoon(t); ahead(t);
 }
 /** A trip's days with large pictures or small ones ('small'): kept on this device. LAST: the day you were just on. */
 let DAYS = store.get('days', 'large'), LAST = '';
@@ -347,7 +379,8 @@ function sharpen() {
 /** Back on the trip, the day you came from is in sight. */
 function toLast() { if (V.s !== 'trip') return; const e = LAST && app.querySelector('.dc[data-y="' + LAST + '"]'), r = e && e.getBoundingClientRect(); LAST = ''; if (r && (r.top < 90 || r.bottom > innerHeight - 20)) e.scrollIntoView({ block: 'center', behavior: 'instant' }); }
 function metaLine(d) { return [esc(C.fmtDay(d.y)), esc(C.placeLine(d)), d.wx ? '<i>' + C.wxLine(d.wx) + '</i>' : ''].filter(Boolean).join(' · '); }
-const mapUrl = i => { const q = i.k === 'ph' ? '' : i.loc; return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; };
+/** Google Maps: the very place (its own link), else its name and address, else the spot. */
+const gFind = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q), mapUrl = i => i.u && /^https:/.test(i.u) ? i.u : i.g && i.name ? gFind([i.name, i.loc].filter(Boolean).join(', ')) : i.lat != null ? gFind(i.lat.toFixed(6) + ',' + i.lon.toFixed(6)) : i.loc ? gFind(i.loc) : '';
 /** Which photo cards are shrunk: all or none, and the ones switched the other way. Kept on this device. */
 let SMALL = store.get('small', { all: false, ex: [] }); const isSmall = id => SMALL.all !== SMALL.ex.includes(id), anyBig = () => DAY.items.some(i => i.k === 'ph' && !isSmall(i.id));
 const foldBtn = () => '<button data-a="foldall" data-keep aria-label="' + (anyBig() ? 'Shrink all photos' : 'Show all photos') + '">' + (anyBig() ? I.shrink : I.grow) + '</button>';
@@ -358,12 +391,13 @@ function folds(at) {
 }
 /** A fixed point. ed: on the day's page, where it can be renamed, dragged and cut (the whole-trip page only shows it). */
 function fixHtml(i, ed) {
-  const ph = i.k === 'ph', u = mapUrl(i), nm = ph ? i.name || i.pl : i.name, when = C.fmtRange(i.m, ph ? i.e : null);
-  return '<div class="fix ' + i.k + (ph && i.ps.length > 3 ? ' many' : '') + (ph && ed && isSmall(i.id) ? ' small' : '') + '" data-id="' + esc(i.id) + '"><div class="top">' + (ph ? '' : '<i style="color:var(--acc)">' + I.cal + '</i>') + '<div>' +
-    (ed ? '<input data-nm="' + esc(i.id) + '" value="' + esc(nm) + '" placeholder="' + (ph ? 'Place' : 'Name') + '" aria-label="' + (ph ? 'Place' : 'Event name') + '" autocomplete="off" enterkeyhint="done">' : nm ? '<b>' + esc(nm) + '</b>' : '') +
-    '<small>' + when + (ph ? '<span class="ct"> · ' + C.count(i.ps) + '</span>' : '') + (ph && i.lat != null ? '<span class="dot"> · </span><a role="button" tabindex="0" data-a="mapat">Map</a>' : u ? '<span class="dot"> · </span><a target="_blank" rel="noopener" href="' + esc(u) + '">' + esc(i.loc.split(',')[0]) + '</a>' : '') + '</small></div>' +
-    (ed ? (ph ? '<button class="fold" data-a="fold" data-keep aria-expanded="' + !isSmall(i.id) + '" aria-label="Photos of ' + esc(C.label(i)) + '">' + I.down + '</button>' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
-    (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="' + (p.v ? 'Video, ' + C.fmtLen(p.v) + ', ' : 'Photo ') + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + (PIC.has(p.i) ? '<img alt="" decoding="async" src="' + PIC.get(p.i) + '">' : '') + '</button>' + (p.v ? '<span class="len">' + I.play + C.fmtLen(p.v) + '</span>' : '') + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this ' + (p.v ? 'video' : 'photo') + '"><i>' + I.x + '</i></button>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
+  const ph = i.k === 'ph', sp = C.isSpot(i), u = mapUrl(i), nm = ph ? i.name || i.pl : i.name, set = i.g && u && (nm || i.u) && !(ed && EDIT === i.id), ch = ed && !SEL, dot = '<span class="dot"> · </span>', out = '<a target="_blank" rel="noopener" href="' + esc(u) + '"';
+  const change = '<a role="button" tabindex="0" data-a="respot">Change</a>', note = sp ? (i.loc ? '<span>' + esc(i.loc) + '</span>' : '') + (set && ch ? change : '') : C.fmtRange(i.m, ph ? i.e : null) + (ph ? '<span class="ct"> · ' + C.count(i.ps) + '</span>' + (i.lat != null ? dot + '<a role="button" tabindex="0" data-a="mapat">Map</a>' : '') + (set ? ch ? dot + change : '' : i.lat != null ? dot + out + '>Google Maps</a>' : '') : i.loc ? dot + out + '>' + esc(i.loc.split(',')[0]) + '</a>' : '');
+  return '<div class="fix ' + i.k + (ph && i.ps.length > 3 ? ' many' : '') + (ph && ed && !SEL && isSmall(i.id) ? ' small' : '') + '" data-id="' + esc(i.id) + '"><div class="top">' + (ph ? '' : sp ? set ? out + ' class="go" aria-hidden="true" tabindex="-1">' + I.pin + '</a>' : '<i style="color:var(--acc)">' + I.pin + '</i>' : '<i style="color:var(--acc)">' + I.cal + '</i>') + '<div>' +
+    (set ? out + ' class="nm">' + esc(nm || 'Google Maps') + '</a>' : ed ? '<input data-nm="' + esc(i.id) + '" value="' + esc(nm) + '" placeholder="' + (ph || sp ? 'Place' : 'Name') + '" aria-label="' + (ph || sp ? 'Place' : 'Event name') + '" autocomplete="off" autocorrect="' + (ph || sp ? 'off' : 'on') + '" enterkeyhint="done">' : nm ? '<b>' + esc(nm) + '</b>' : '') +
+    (note ? '<small' + (sp ? ' class="ad"' : '') + '>' + note + '</small>' : '') + '</div>' + (ph && ed && SEL ? '<button class="all" data-a="selall" aria-label="All photos of ' + esc(C.label(i)) + '"><i class="ck">' + I.tick + '</i></button>' : '') +
+    (ch ? (ph ? '<button class="fold" data-a="fold" data-keep aria-expanded="' + !isSmall(i.id) + '" aria-label="Photos of ' + esc(C.label(i)) + '">' + I.down + '</button>' : '<button class="cut" data-a="cut" aria-label="Remove ' + esc(i.name) + '">' + I.cut + '</button>') + '<button class="grip" aria-label="Move ' + esc(C.label(i)) + ': drag, or use the arrow keys">' + I.grip + '</button>' : '') + '</div>' +
+    (ph ? '<div class="strip2">' + i.ps.map((p, k) => '<div class="pic" data-p="' + p.i + '"><button data-a="see" aria-label="' + (p.v ? 'Video, ' + C.fmtLen(p.v) + ', ' : 'Photo ') + (k + 1) + ' of ' + i.ps.length + ', ' + C.fmtTime(p.s / 60) + '">' + (PIC.has(p.i) ? '<img alt="" decoding="async" src="' + PIC.get(p.i) + '">' : '') + '</button>' + (p.v ? '<span class="len">' + I.play + C.fmtLen(p.v) + '</span>' : '') + (ed ? '<button class="x" data-a="cutpic" aria-label="Remove this ' + (p.v ? 'video' : 'photo') + '"><i>' + I.x + '</i></button><i class="ck">' + I.tick + '</i>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
 }
 /** The days in the strip: the trip's, and the one you're on. */
 const strip = t => { const l = span(t); if (!l.includes(V.y)) l.push(V.y); return l.sort(); }, centre = e => { const c = e.querySelector('.strip [aria-current]'); if (c) c.parentNode.scrollLeft = c.offsetLeft - c.parentNode.clientWidth / 2 + 23; };
@@ -371,16 +405,17 @@ const dayHtml = (t, d, ys) => '<div class="strip"' + (ys.length < 2 ? ' hidden' 
   '<h1>' + dayNo(t, d.y) + '</h1><input class="title" id="ttl" placeholder="Title" aria-label="Title of the day" maxlength="120" autocomplete="off" value="' + esc(d.title) + '">' +
   '<button class="meta" data-a="place" aria-label="Change the place">' + metaLine(d) + '</button>' + (d.all && d.all.length ? '<button class="meta" style="margin:0" data-a="allday">All day: ' + esc(d.all.join(', ')) + '</button>' : '') +
   '<button class="saved" id="sv" data-a="settings" hidden></button><div class="fill">' + (d.y === C.today() && !C.placeLine(d) ? '<button class="btn" data-a="here">' + I.pin + 'I’m here now</button>' : '') + '</div>' +
-  '<div class="page">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 1) : gapHtml(i.t, k, nameGap(d, k))).join('') + '</div>' +
+  '<div class="page' + (SEL ? ' sel' : '') + '">' + d.items.map((i, k) => i.k !== 't' ? fixHtml(i, 1) : gapHtml(i.t, k, nameGap(d, k))).join('') + '</div>' +
   '<div class="rest" data-a="end"></div>';
 function drawDay(t) {
   LAST = V.y;
-  const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = strip(t);
-  if (fillEvents(t, d)) saveDay(t, d, 1);
+  const d = DAY = getDay(t, V.y), now = V.y === C.today(), ys = strip(t); d.items = C.tidy(d.items.filter(i => !C.isSpot(i) || i.name || i.u || i.id === EDIT));
+  if (fillEvents(t, d)) saveDay(t, d, 1); if (!d.sp) apart(t, [d]);
   if (!C.inOrder(d.items)) { const was = JSON.stringify(d.items); d.items = C.order(d.items); saveDay(t, d); setTimeout(() => toast('Put in time order.', 0, 7000, [['Undo', () => { const n = live(t, d.y); n.items = C.asPlaced(C.tidy(JSON.parse(was))); changed(t, n); }]]), 0); }
-  nav(back(t.name), photoTop() + (d.items.some(i => i.k === 'ph') ? foldBtn() : '') + B('find', I.find, 'Search') + B('daymenu', I.more, 'Day options'));
+  const many = d.items.reduce((n, i) => n + (i.k === 'ph' ? i.ps.length : 0), 0); if (SEL) { const l = new Set(d.items.flatMap(i => i.k === 'ph' ? i.ps.map(p => p.i) : [])); SEL.forEach(p => { if (!l.has(p)) SEL.delete(p); }); }
+  if (SEL) nav('', '<button class="done" data-a="seldone">Done</button>'); else nav(back(t.name), photoTop() + B('spot', I.addpin, 'Add a place') + (many > 1 ? B('select', I.pick, 'Select photos') : '') + (many ? foldBtn() : '') + B('daymenu', I.more, 'Day options'));
   app.innerHTML = dayHtml(t, d, ys); centre(app);
-  thumbs(); status(); warm(t); weather(t, d); if (now && !C.placeLine(d)) autoHere();
+  thumbs(); status(); warm(t); weather(t, d); if (now && !C.placeLine(d)) autoHere(); if (SEL) ticks(); if (EDIT) { if (card(EDIT)) sug(); else EDIT = ''; } if (d.items.some(i => i.q)) links();
   if (V.hit) { const k = d.items.findIndex(i => i.k === 't' && C.lines(i.t).includes(V.hit) || i.id === V.hit), el = app.querySelector('.page').children[k]; if (el) { el.classList.add('hit'); HIT = el; } delete V.hit; }
 }
 const photoTop = () => B('pick', I.addphoto, 'Add photos and videos');
@@ -410,7 +445,7 @@ function drawRead(t) {
 function drawFind(t) {
   nav(back('Back')); const l = t ? [t] : trips();
   app.innerHTML = '<h1>Search</h1><input class="find" id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off" value="' + esc(V.q || '') + '"><div id="res"></div>';
-  const run = () => { V.q = $('q').value; history.replaceState(V, ''); const r = C.search(l, daysOf, V.q), ws = C.fold(V.q).split(/\s+/).filter(Boolean);
+  const run = () => { V.q = $('q').value; note(); const r = C.search(l, daysOf, V.q), ws = C.fold(V.q).split(/\s+/).filter(Boolean);
     $('res').innerHTML = !V.q.trim() ? '' : !r.length ? '<p class="note">Nothing with “' + esc(V.q.trim()) + '”.</p>' : '<div class="list">' + r.slice(0, 200).map(x => '<button class="row" data-a="hit" data-t="' + x.trip.id + '" data-y="' + x.y + '" data-h="' + esc(x.line === 'words' ? x.text : x.line) + '"><span>' + lit(x.text, ws) + '<small>' + (t ? '' : esc(x.trip.name) + ' · ') + dayNo(x.trip, x.y) + ' · ' + C.fmtDay(x.y) + '</small></span></button>').join('') + '</div>'; };
   $('q').oninput = run; run(); if (!V.q) $('q').focus();
 }
@@ -423,34 +458,36 @@ app.addEventListener('input', e => {
   const t = tripOf(V.t), x = e.target; if (V.s !== 'day' || !t) return;
   if (x.id === 'ttl') DAY.title = x.value.trim();
   else if (x.dataset.k) { DAY.items[+x.dataset.k].t = x.value; const g = x.parentNode; g.firstChild.innerHTML = mirror(x.value); g.classList.toggle('none', !x.value.trim()); }
-  else if (x.dataset.nm) { const i = DAY.items.find(y => y.id === x.dataset.nm); if (!i) return; i.name = x.value.trim(); i.own = 1; if (i.k === 'ph') { if (!i.name) i.pl = ''; delete DAY.place; app.querySelector('.meta').innerHTML = metaLine(DAY); } }
+  else if (x.dataset.nm) { const i = DAY.items.find(y => y.id === x.dataset.nm); if (!i) return; if (i.k === 'ph' || i.g) { const l = C.mapLink(x.value); if (l) return useLink(i.id, l); seek(x.value); } i.name = x.value.trim(); i.own = 1; if (i.k === 'ph' && !i.g) { if (!i.name) i.pl = ''; delete DAY.place; app.querySelector('.meta').innerHTML = metaLine(DAY); } }
   else return;
   saveDay(t, DAY); status();
 });
 app.addEventListener('paste', e => { // dashes from Notes come off: the page draws its own
   if (!e.target.dataset || !e.target.dataset.k) return;
   const s = (e.clipboardData || {}).getData ? e.clipboardData.getData('text/plain') : ''; if (!s) return;
-  e.preventDefault(); const v = s.replace(/\r/g, '').split('\n').map(C.clean).filter((l, i, a) => l || a.length === 1).join('\n');
+  e.preventDefault(); { const l = C.mapLink(s); if (l && s.trim().split('\n').length < 4) return useLink(newSpot(e.target), l); } // (a Google Maps link becomes that place, right there)
+  const v = s.replace(/\r/g, '').split('\n').map(C.clean).filter((l, i, a) => l || a.length === 1).join('\n');
   if (!document.execCommand('insertText', false, v)) { const x = e.target; x.setRangeText(v, x.selectionStart, x.selectionEnd, 'end'); x.dispatchEvent(new Event('input', { bubbles: true })); }
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.fix input,#ttl')) e.target.blur(); const g = e.target.closest('.grip'), k = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (g && k) { e.preventDefault(); const id = g.closest('.fix').dataset.id; DAY.items = C.settle(C.move(DAY.items, id, k), [id]); saveDay(tripOf(V.t), DAY); keep(draw); card(id).querySelector('.grip').focus(); } });
-app.addEventListener('focusout', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && DAY && DAY.items.find(x => x.id === n); if (i && i.k === 'ev' && !i.name) { i.name = evName(i); delete i.own; e.target.value = i.name; saveDay(tripOf(V.t), DAY); }
+app.addEventListener('focusout', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && DAY && DAY.items.find(x => x.id === n); if (i && i.k === 'ev' && !i.g && !i.name) { i.name = evName(i); delete i.own; e.target.value = i.name; saveDay(tripOf(V.t), DAY); }
   setTimeout(() => { if (V.s === 'day' && !DRAG && !VIEW && !SWIPE && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY, 1); keep(draw); } } soon(600); }, 350); });
 const CALM = matchMedia('(prefers-reduced-motion:reduce)'), EASE = 'cubic-bezier(.2,.8,.2,1)'; let LAND = null;
 /** Where every card, photo and stretch of words is on the screen. */
 function spots() {
-  const m = new Map(); let c = ''; for (const e of app.querySelectorAll('.page>*,.page .pic,.days>*,.days .pic')) { const r = e.getBoundingClientRect(), x = { e, r };
-    if (e.dataset.p) { x.in = c; m.set('p' + e.dataset.p, x); } else if (e.dataset.id || e.dataset.y) { c = 'c' + (e.dataset.id || e.dataset.y); m.set(c, x); } else if (e.classList.contains('gap')) { const t = e.querySelector('textarea').value.trim(), q = e.querySelector('.mir p').getBoundingClientRect(); x.r = new DOMRect(r.left, q.top - 8, r.width, r.height); x.alt = 'after ' + c; if (t) m.set('t' + t, x); if (!m.has(x.alt)) m.set(x.alt, x); } } return m;
+  const m = new Map(); let c = ''; for (const e of app.querySelectorAll('.page>*,.page .pic,.page .fix.ph .top>div,.days>*,.days .pic')) { const r = e.getBoundingClientRect(), x = { e, r };
+    if (e.dataset.p) { x.in = c; m.set('p' + e.dataset.p, x); } else if (e.dataset.id || e.dataset.y) { c = 'c' + (e.dataset.id || e.dataset.y); m.set(c, x); } else if (e.classList.contains('gap')) { const t = e.querySelector('textarea').value.trim(), q = e.querySelector('.mir p').getBoundingClientRect(); x.r = new DOMRect(r.left, q.top - 8, r.width, r.height); x.alt = 'after ' + c; if (t) m.set('t' + t, x); if (!m.has(x.alt)) m.set(x.alt, x); } else if (c && e.parentNode.className === 'top') { x.in = c; m.set('n' + c, x); } } return m;
 }
 /** Everything that has a new place glides there from its old one (0.2 s), and what's new fades in. Only what's on the screen. */
 function glide(was) {
   const now = spots(), par = new Map(), seen = new Set(), on = r => r.bottom > -40 && r.top < innerHeight + 40, go = (e, k, ms) => e.animate(k, { duration: ms || 200, easing: EASE });
   for (const [k, { e, r, in: c }] of now) {
-    if (seen.has(e) || !r.width) continue; let o = LAND && LAND.k === k ? LAND : was.get(k); if (o && !o.r.width) o = null; if (!o && k[0] === 't') continue; seen.add(e); const p = par.get(c) || { x: 0, y: 0 };
+    if (seen.has(e) || !r.width) continue; let o = LAND && LAND.k === k ? LAND : was.get(k); if (o && (!o.r.width || (k[0] === 'p' && o !== LAND && (o.r.left >= innerWidth - 4 || o.r.right <= 4)))) o = null; /* (a photo that was out of sight in its row fades in instead of flying across the page) */ if (!o && (k[0] === 't' || k[0] === 'n')) continue; seen.add(e); const p = par.get(c) || { x: 0, y: 0 };
     if (!o) { if (k[0] === 'c') par.set(k, { x: 0, y: 0, fresh: 1 }); if (k[0] !== 'a' && !p.fresh && on(r)) go(e, [{ opacity: 0, scale: .97 }, { opacity: 1, scale: 1 }], 160); continue; }
-    const x = o.r.left - r.left, y = o.r.top - r.top, dx = x - p.x, dy = y - p.y, z = c || (LAND && LAND.k === k) ? o.r.width / (r.width || 1) : 1; if (k[0] === 'c') par.set(k, { x, y }); if (!on(r) && !on(o.r)) continue;
-    if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(z - 1) > .02) { const top = LAND && LAND.k === k; if (top) e.style.zIndex = 2; const a = go(e, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + z + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }]); if (top) a.onfinish = a.oncancel = () => { e.style.zIndex = ''; }; }
+    const x = o.r.left - r.left, y = o.r.top - r.top, dx = x - p.x, dy = y - p.y, z = k[0] !== 'n' && c || (LAND && LAND.k === k) ? o.r.width / (r.width || 1) : 1; if (k[0] === 'c') par.set(k, { x, y }); if (!on(r) && !on(o.r)) continue;
+    if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(z - 1) > .02) { const top = LAND && LAND.k === k, s = Math.abs(dy) > 4 && k[0] === 'p' && e.closest('.fix:not(.small)>.strip2'); if (s && !s.classList.contains('room')) { s.classList.add('room'); setTimeout(() => s.classList.remove('room'), 210); } /* (a row cuts off what's above and below it: photos coming from there need the room) */ if (top) e.style.zIndex = 2; const a = go(e, [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + z + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }]); if (top) a.onfinish = a.oncancel = () => { e.style.zIndex = ''; }; }
     if (k[0] === 'c' && r.height > o.r.height + 1 && !(LAND && LAND.k === k)) go(e, [{ clipPath: 'inset(0 0 ' + (r.height - o.r.height) + 'px 0 round 18px)' }, { clipPath: 'inset(0 0 0 0 round 18px)' }]);
+    if (k[0] === 'c' && o.r.height > r.height + 1 && !(LAND && LAND.k === k) && e.matches('.fix')) { const i = document.createElement('i'), h = o.r.height; i.className = 'old'; i.style.height = h + 'px'; e.prepend(i); e.style.isolation = 'isolate'; go(i, [{ clipPath: 'inset(0 0 0 0 round 18px)' }, { clipPath: 'inset(0 0 ' + (h - r.height) + 'px 0 round 18px)' }]).finished.catch(() => {}).then(() => { i.remove(); e.style.isolation = ''; }); } // (the box shrinks with its photos instead of being short at once)
   }
   LAND = null;
 }
@@ -557,8 +594,8 @@ const about = async f => C.isVideo(f) ? C.movie((a, b) => bytes(f, a, b), f.size
  *  a picker inside the page was gone by then if anything had refreshed: every photo was lost (owner, 2026-12-23: 70 photos, "nothing happened"). If one can't be loaded, the iPhone calls all of them off and only says 'cancel'. */
 let PICK = null; const picking = () => !!PICK && Date.now() - PICK.at < 6e5;
 $('pick').addEventListener('cancel', () => { const long = PICK && Date.now() - PICK.at > 8000; PICK = null; if (long) toast('No photos came in. If you had picked some, the iPhone couldn’t load one of them, often because it’s still in iCloud. Try about 20 at a time.', 0, 11000); });
-let KEEPING = Promise.resolve(); // (done when everything picked so far is saved: a backup waits for it)
-function photos(files) { const at = PICK; PICK = null; const p = addPics(files, at && at.t); KEEPING = Promise.all([KEEPING, p.catch(() => {})]); return p; }
+let KEPT = 1; /* (0 while photos are being saved) */ let KEEPING = Promise.resolve(); // (done when everything picked so far is saved: a backup waits for it)
+function photos(files) { const at = PICK; PICK = null; const p = addPics(files, at && at.t); KEPT--; KEEPING = Promise.all([KEEPING, p.catch(() => {}).then(() => { KEPT++; })]); return p; }
 async function addPics(files, trip) {
   const t = tripOf(trip || V.t), byDay = {}; let none = 0, out = 0, noPlace = 0, bad = 0; if (!t || !files.length) return; const got = [], many = files.length > 24; let show = 0; const say = () => { show = 1; toast('Reading ' + files.length + ' photos', 1); }, slow = setTimeout(say, 500); if (many) say();
   for (let k = 0; k < files.length; k += 16) { got.push(...await Promise.all(files.slice(k, k + 16).map(async f => ({ f, x: await about(f).catch(() => null) })))); if (show && many) toast('Reading ' + got.length + ' of ' + files.length, 1); } // (a few at a time: hundreds at once would fill the phone's memory)
@@ -709,16 +746,119 @@ const card = id => [...app.querySelectorAll('.fix')].find(e => e.dataset.id === 
 /** Puts something back where it was, into the day as it is now (you may have kept writing). */
 function undoable(msg, back, more) { const t = tripOf(V.t), y = V.y; toast(msg, 0, 7000, [['Undo', () => { const d = V.s === 'day' && V.t === t.id && V.y === y ? DAY : getDay(t, y); back(d); changed(t, d); }], ...(more || [])]); }
 function cutCard(id) {
-  const t = tripOf(V.t), at = C.flat(DAY.items).findIndex(x => x.id === id), i = DAY.items.find(x => x.id === id); if (!i) return; const own = i.k === 'ev' && evName(i);
-  if (!VIEW && !card(id).matches('.held,.gone')) bye(card(id)); if (i.k === 'ev') (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); changed(t, DAY);
-  undoable(i.k === 'ev' ? 'Event removed.' : i.ps.length === 1 ? (i.ps[0].v ? 'Video' : 'Photo') + ' removed.' : C.count(i.ps) + ' removed.', d => { d.hide = (d.hide || []).filter(x => x !== id); if (!d.items.some(x => x.id === id)) d.items = C.putAt(d.items, i, at); }, own ? [['Never fill it in', () => act.never({ dataset: { n: own } })]] : []);
+  const t = tripOf(V.t), at = C.flat(DAY.items).findIndex(x => x.id === id), i = DAY.items.find(x => x.id === id); if (!i) return; const sp = C.isSpot(i), own = i.k === 'ev' && !sp && evName(i);
+  if (!VIEW && !card(id).matches('.held,.gone')) bye(card(id)); if (own) (DAY.hide = DAY.hide || []).push(id); DAY.items = C.remove(DAY.items, id); changed(t, DAY);
+  undoable(sp ? 'Place removed.' : i.k === 'ev' ? 'Event removed.' : i.ps.length === 1 ? (i.ps[0].v ? 'Video' : 'Photo') + ' removed.' : C.count(i.ps) + ' removed.', d => { d.hide = (d.hide || []).filter(x => x !== id); if (!d.items.some(x => x.id === id)) d.items = C.putAt(d.items, i, at); }, own ? [['Never fill it in', () => act.never({ dataset: { n: own } })]] : []);
 }
 function cutPhoto(pid) {
   const t = tripOf(V.t), g = C.groupOf(DAY.items, pid); if (!g) return; if (g.ps.length === 1) return cutCard(g.id); const pic = !VIEW && app.querySelector('.pic[data-p="' + pid + '"]'); if (pic && !pic.matches('.held,.gone')) bye(pic);
-  const p = g.ps.find(x => x.i === pid); DAY.items = C.dropPhoto(DAY.items, pid); saveDay(t, DAY); const e = document.querySelector('[data-p="' + pid + '"]'); if (e) keep(draw);
+  const p = g.ps.find(x => x.i === pid), was = JSON.parse(JSON.stringify(DAY.items)); DAY.items = C.settled(C.dropPhoto(DAY.items, pid), was); saveDay(t, DAY); const e = document.querySelector('[data-p="' + pid + '"]'); if (e) keep(draw);
   undoable((p.v ? 'Video' : 'Photo') + ' removed.', d => { const h = d.items.find(x => x.id === g.id); if (h) { h.ps.push(p); C.fit(h); } else d.items = C.insert(d.items, C.fit(Object.assign({}, g, { ps: [p] }))); });
 }
 function cutLine(at) { const t = tripOf(V.t), f = C.flat(DAY.items), x = f[at]; if (!x || x.k !== 't') return; f.splice(at, 1); DAY.items = C.tidy(f); changed(t, DAY); undoable('Line removed.', d => { d.items = C.putAt(d.items, x, at); }); }
+
+// ---------- several photos at once ----------
+/**
+ * SEL: the photos that are ticked (null: not choosing). Owner, 2026-12-23: "fast and easy movement of multiple photos at once". From the button at the top, or by holding a photo and letting go. A tap ticks one, a finger moved
+ * sideways over them ticks a whole run, a box's circle all of it. Then: a box of their own, into another box or day (Move), away, or hold one and drag them all.
+ */
+let SEL = null; const picked = () => DAY.items.flatMap(i => i.k === 'ph' ? i.ps.filter(p => SEL.has(p.i)).map(p => p.i) : []), ofDay = ids => { const s = new Set(ids); return DAY.items.flatMap(i => i.k === 'ph' ? i.ps.filter(p => s.has(p.i)) : []); };
+function choose(ids) { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); EDIT = ''; SEL = new Set(ids || []); keep(draw); bar(); }
+function chosen() { if (!SEL) return; SEL = null; bar(); if (V.s === 'day') keep(draw); }
+/** The bar at the bottom comes up and goes down with it. */
+function bar() { const e = $('selbar'); if (!SEL && !e.hidden) bye(e, [{ transform: 'none' }, { transform: 'translateY(100%)' }], 180, 6); e.hidden = !SEL; if (SEL) ticks(); }
+/** Shows what's ticked, without drawing the page again. */
+function ticks() {
+  app.querySelectorAll('.page .pic').forEach(e => { const on = SEL.has(e.dataset.p); e.classList.toggle('on', on); e.firstChild.setAttribute('aria-pressed', on); }); app.querySelectorAll('.all').forEach(b => { const l = [...b.closest('.fix').querySelectorAll('.pic')], on = l.every(e => SEL.has(e.dataset.p)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('seln').textContent = SEL.size ? C.count(ofDay(SEL)) : 'None'; $('selbar').querySelectorAll('.btn').forEach(b => { b.disabled = !SEL.size; });
+}
+const tick = id => { if (!SEL.delete(id)) SEL.add(id); ticks(); };
+app.addEventListener('touchstart', e => { // sideways over the photos: all from the first to where the finger is, ticked (or not, when the first one was)
+  const el = SEL && e.touches.length === 1 && !DRAG && e.target.closest && e.target.closest('.pic'); if (!el) return; const p = e.touches[0], x = p.clientX, y = p.clientY, a = e.target, l = [...app.querySelectorAll('.page .pic')], from = l.indexOf(el), was = new Set(SEL), add = !SEL.has(el.dataset.p); let on = 0, cx = x, cy = y, to = from, raf = 0;
+  const off = () => { cancelAnimationFrame(raf); a.removeEventListener('touchmove', move); a.removeEventListener('touchend', off); a.removeEventListener('touchcancel', off); };
+  const mark = () => { const t = document.elementFromPoint(cx, cy), c = t && t.closest('.pic'), k = c ? l.indexOf(c) : -1; if (k >= 0) to = k; SEL = new Set(was); l.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(q => { if (add) SEL.add(q.dataset.p); else SEL.delete(q.dataset.p); }); ticks(); };
+  const far = () => { const b = innerHeight - 110, v = cy < 130 ? (cy - 130) / 8 : cy > b - 70 ? (cy - b + 70) / 8 : 0; if (v) { scrollBy(0, v); mark(); } raf = requestAnimationFrame(far); };
+  const move = e => { const q = e.touches[0], dx = q.clientX - x, dy = q.clientY - y; if (DRAG || !SEL || e.touches.length > 1) return off(); if (!on) { if (Math.hypot(dx, dy) < 5) return; if (Math.abs(dx) <= Math.abs(dy)) return off(); on = 1; endHold(); raf = requestAnimationFrame(far); } e.preventDefault(); cx = q.clientX; cy = q.clientY; mark(); };
+  a.addEventListener('touchmove', move, { passive: false }); a.addEventListener('touchend', off); a.addEventListener('touchcancel', off);
+}, { passive: true });
+/** Photos go somewhere else in the day; Undo puts them back and keeps what was written since. */
+function arrange(msg, f) { const t = tripOf(V.t), was = JSON.stringify(DAY.items); DAY.items = C.settled(f(DAY.items), JSON.parse(was)); if (SEL) SEL.clear(); changed(t, DAY); nameBoxes(t, [DAY.y]); undoable(msg, d => { d.items = C.backTo(d.items, JSON.parse(was)); }); }
+/** Photos taken on this day go to another one, in boxes as they were here. */
+function toDay(ids, y) {
+  const t = tripOf(V.t), from = DAY.y, ps = ofDay(ids), want = new Set(ids), to = getDay(t, y), a = JSON.stringify(DAY.items), b = JSON.stringify(to.items); if (!ps.length || y === from) return;
+  for (const g of DAY.items) { const l = g.k === 'ph' ? g.ps.filter(p => want.has(p.i)) : []; if (!l.length) continue; const whole = l.length === g.ps.length, x = whole ? { ...g, ps: l } : { k: 'ph', id: 'ph' + uid(), ps: l, lat: g.lat, lon: g.lon, pl: g.pl, name: '' }; delete x.mv; to.items = C.insert(to.items, C.fit(x)); }
+  DAY.items = C.tidy(DAY.items.filter(g => g.k !== 'ph' || g.ps.some(p => !want.has(p.i)))); DAY.items.forEach(g => { if (g.k === 'ph' && g.ps.some(p => want.has(p.i))) { g.ps = g.ps.filter(p => !want.has(p.i)); C.fit(g); } }); C.settled(DAY.items, JSON.parse(a)); if (SEL) SEL.clear(); saveDay(t, to); changed(t, DAY);
+  toast(C.count(ps) + (ps.length === 1 ? ' is' : ' are') + ' on ' + dayNo(t, y) + ' now.', 0, 7000, [['Undo', () => { for (const [d, w] of [[live(t, from), a], [live(t, y), b]]) { d.items = C.backTo(d.items, JSON.parse(w)); changed(t, d); } }]]);
+}
+/** Boxes without a name yet get their town. */
+async function nameBoxes(t, ys) { const need = d => d.items.filter(i => i.k === 'ph' && !i.pl && !i.own && i.lat != null); if (!ys.some(y => need(live(t, y)).length)) return; const l = await towns(); if (!l.length) return; for (const y of ys) { const d = live(t, y), n = need(d); n.forEach(i => { i.pl = C.placeName(l, i.lat, i.lon); }); if (n.length) saveDay(t, d); } refresh(); }
+/** Days from before v0.9: photos of different places in one box each get their own, once, with Undo (owner, 2026-12-23: "ones that I want split apart are together, even though the locations of the photos are different"). */
+function apart(t, days) {
+  const did = []; for (const d of days) { const was = JSON.stringify(d.items), n = C.splitPlaces(d, uid); d.sp = 1; if (n) did.push([d.y, was]); saveDay(t, d, n ? 0 : 1); } if (!did.length) return; nameBoxes(t, did.map(x => x[0]));
+  setTimeout(() => toast('Photos from different places have their own boxes now.', 0, 9000, [['Undo', () => { for (const [y, w] of did) { const d = live(t, y); d.items = C.backTo(d.items, JSON.parse(w)); d.sp = 1; changed(t, d); } if (V.s !== 'day') keep(draw); }]]), 400);
+}
+
+// ---------- exact places ----------
+/**
+ * EDIT: the box whose place is being written. What's found (FOUND) shows right under it: streets, restaurants, hotels and sights by name (Photon), or paste a link from Google Maps (Share, Copy): then it's that very place.
+ * Afterwards its name opens Google Maps. Owner, 2026-12-23: "I just want to show exact places I went, and be able to click on them to pull up the Google Maps."
+ */
+let EDIT = '', FOUND = [], SEEKT = 0, SEEKN = 0, LINKING = 0;
+/** Places by name, when there's signal. near: [longitude, latitude], sent only to about 10 km. */
+async function lookup(v, near, n) {
+  const r = await (await fetch('https://photon.komoot.io/api/?limit=' + (n || 6) + '&lang=en&q=' + encodeURIComponent(v) + (near ? '&lat=' + near[1].toFixed(1) + '&lon=' + near[0].toFixed(1) : ''), { credentials: 'omit', referrerPolicy: 'no-referrer' })).json();
+  return (r.features || []).map(f => { const p = f.properties, street = [p.street, p.housenumber].filter(Boolean).join(' '), name = p.name || street; return { at: f.geometry.coordinates, name, zip: p.postcode || '', sub: [...new Set([p.name ? street : '', p.district, p.city || p.county, p.state, p.country])].filter(x => x && x !== name && /[a-z]/i.test(x)).slice(0, 3).join(', ') }; }).filter((o, k, a) => o.name && !a.slice(0, k).some(b => b.name === o.name && C.km(b.at[1], b.at[0], o.at[1], o.at[0]) < .05));
+}
+/** Where to look first: the box's own spot, else the nearest box above or below that has one. */
+function around(i) { const l = DAY.items.filter(x => x.k !== 't'), k = l.indexOf(i); for (let d = 0; d < l.length; d++) for (const x of [l[k - d], l[k + d]]) if (x && x.lat != null) return [x.lon, x.lat]; return DAY.here && DAY.here.lat != null ? [DAY.here.lon, DAY.here.lat] : null; }
+function seek(v) {
+  clearTimeout(SEEKT); const n = ++SEEKN, i = DAY.items.find(x => x.id === EDIT); v = v.trim(); if (v.length < 3 || navigator.onLine === false || !i) { FOUND = []; return sug(); }
+  SEEKT = setTimeout(async () => { try { const l = await lookup(v, around(i), 6); if (n !== SEEKN || EDIT !== i.id) return; FOUND = l.slice(0, 5); sug(); } catch (e) { /* the name you typed is fine too */ } }, 240); sug();
+}
+/** What's found, and the two ways to a place from Google Maps, under the box that's being written in. */
+function sug() {
+  const c = card(EDIT), i = DAY.items.find(x => x.id === EDIT), x = c && c.querySelector('[data-nm]'); if (!x || !i) return; let e = c.querySelector('.sug'); const fresh = !e; if (!e) { e = document.createElement('div'); e.className = 'sug'; c.querySelector('.top').after(e); }
+  const h = e.offsetHeight, q = x.value.trim(), auto = i.k === 'ph' && !i.own; e.innerHTML = FOUND.map((o, k) => '<button class="row" data-a="sug" data-keep data-k="' + k + '"><span><b>' + esc(o.name) + '</b>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span></button>').join('') + '<div class="acts"><button class="btn" data-a="gpaste" data-keep>Paste link</button><a class="btn" target="_blank" rel="noopener" href="' + esc(q && !auto ? gFind(q) : i.lat != null ? gFind(i.lat.toFixed(6) + ',' + i.lon.toFixed(6)) : 'https://www.google.com/maps') + '">Google Maps</a></div>';
+  if (!CALM.matches && (fresh || e.offsetHeight !== h)) e.animate([{ height: (fresh ? 0 : h) + 'px', opacity: fresh ? 0 : 1, ...(fresh ? { marginTop: 0 } : {}) }, { height: e.offsetHeight + 'px', opacity: 1 }], { duration: 170, easing: EASE });
+}
+/** Done with it: a place that stayed empty goes, one that's set shows its link again. */
+function placed() { if (!EDIT) return; const c = card(EDIT), i = DAY && DAY.items.find(x => x.id === EDIT), none = i && C.isSpot(i) && !i.name && !i.u; EDIT = ''; FOUND = []; clearTimeout(SEEKT); if (!c) return; const e = c.querySelector('.sug'); if (none) bye(c); else if (e) bye(e, null, 90); if (!typing()) return keep(draw); WAIT = true; if (none) c.style.display = 'none'; else if (e) e.remove(); }
+app.addEventListener('focusin', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && V.s === 'day' && DAY.items.find(x => x.id === n); if (!i || !(i.k === 'ph' || i.g)) return placed(); if (EDIT === n) return; placed(); EDIT = n; sug(); if (i.k === 'ph' && !i.own) setTimeout(() => { if (document.activeElement === e.target) e.target.select(); }, 0); });
+document.addEventListener('click', e => { if (EDIT && e.isTrusted && !(e.target.closest && e.target.closest('.fix,#toast') && (e.target.closest('#toast') || e.target.closest('.fix').dataset.id === EDIT))) placed(); });
+/** A new, empty place: after the line you're on, else at the end of the day. Returns its id. */
+function newSpot(x) {
+  const id = 'gp' + uid(); let at = C.flat(DAY.items).length; if (x && x.dataset && x.dataset.k) { const k = +x.dataset.k; at = C.flat(DAY.items.slice(0, k)).length + C.lines(x.value.slice(0, x.value.indexOf('\n', x.selectionStart) < 0 ? undefined : x.value.indexOf('\n', x.selectionStart))).length; }
+  const up = C.flat(DAY.items).slice(0, at).reverse().find(i => i.k !== 't'); DAY.items = C.putAt(DAY.items, { k: 'ev', g: 1, id, m: up ? up.m : 0, mv: 1, name: '', loc: '', lat: null, lon: null }, at); return id;
+}
+/** The place is known: it's on the box at once. Photos keep their own spot when the place is a kilometer off (another branch, or a wrong tap). */
+function placeOn(id, p) {
+  const i = DAY.items.find(x => x.id === id); if (!i) return; i.g = i.own = 1; if (p.name) i.name = p.name; else if (p.q && i.k === 'ph') { i.name = ''; delete i.own; } i.loc = p.loc || ''; if (p.u) i.u = p.u; else delete i.u; if (p.q) i.q = 1; else delete i.q;
+  const off = i.k === 'ph' && i.lat != null && p.lat != null && C.km(i.lat, i.lon, p.lat, p.lon) > 1; if (p.lat != null && !off) { i.lat = p.lat; i.lon = p.lon; } else if (i.k === 'ev') i.lat = i.lon = null; else { const c = C.centre(i.ps); if (c) { i.lat = c[0]; i.lon = c[1]; } }
+  EDIT = ''; FOUND = []; clearTimeout(SEEKT); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); changed(tripOf(V.t), DAY);
+}
+/** A Google Maps link: on the box right away, and its name and address as soon as they're known (links). */
+function useLink(id, l) { const r = C.shortLink(l.u) ? null : C.readLink(l.u); placeOn(id, r && (r.name || r.lat != null) ? { name: r.name || l.name || 'Pin', loc: r.loc, lat: r.lat, lon: r.lon, u: l.u, q: r.lat == null } : { name: l.name, u: l.u, q: 1 }); links(); }
+/** Looks up what the links on this day are about: where a short one leads (your own Google script tells: a page may not ask that itself), then the spot for the map. Without signal it waits. */
+async function links() {
+  if (LINKING || navigator.onLine === false) return; LINKING = 1; const t = tripOf(V.t), y = DAY.y;
+  try {
+    for (const { id, u } of DAY.items.filter(i => i.q)) {
+      let r = null, bad = 0; try { r = C.readLink(C.shortLink(u) ? (await call(QD_API, 'diaryLink', { u })).u : u); if (!r) bad = 1; } catch (e) { if (!e.said) continue; bad = 1; }
+      const get = () => { const d = live(t, y), i = d.items.find(x => x.id === id); return i && i.q && i.u === u ? { d, i } : null; }; let g = get(); if (!g) continue;
+      if (bad) { delete g.i.q; if (!g.i.name && C.isSpot(g.i)) g.i.name = 'Google Maps'; saveDay(t, g.d); refresh(); toast('The link is kept, but Google didn’t say what place it is. Change lets you type its name.', 0, 6000); continue; }
+      if (r.name) { g.i.name = r.name; g.i.own = 1; } else if (!g.i.name) { g.i.name = 'Pin'; g.i.own = 1; } g.i.loc = r.loc; const near = around(g.i); saveDay(t, g.d); refresh(); if (r.lat == null && (g.i.k === 'ev' || g.i.lat == null)) { const s = await spotFor(r, near); if (s) { r.lat = s[1]; r.lon = s[0]; } }
+      g = get(); if (!g) continue; const i = g.i; delete i.q; if (r.lat != null && !(i.k === 'ph' && i.lat != null && C.km(i.lat, i.lon, r.lat, r.lon) > 1)) { i.lat = r.lat; i.lon = r.lon; } saveDay(t, g.d); refresh();
+    }
+  } finally { LINKING = 0; }
+}
+/** The spot of a place from its name and address, for the app's own map: links shared from an iPhone don't say. Only one that fits the name or the postcode, else the middle of the postcode's area, else none (Add place on the map). */
+async function spotFor(r, near) {
+  const zip = (r.loc.match(/\b\d{3}-\d{4}\b|\b\d{5}\b/) || [''])[0], town = r.loc.replace(/〒?\d{3}-\d{4}/, '').split(',').map(s => s.trim()).filter(s => s && !/\d/.test(s)).slice(0, 2).join(' '), words = C.fold(r.name).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3), close = o => !near || C.km(near[1], near[0], o.at[1], o.at[0]) < 80;
+  try {
+    for (const q of [r.name + ' ' + (zip || town), r.name + ' ' + town, r.loc]) { const l = (await lookup(q, near, 8)).filter(o => (zip && o.zip === zip) || (close(o) && words.length && words.every(w => C.fold(o.name).includes(w)))); const o = l.find(o => words.some(w => C.fold(o.name).includes(w))) || (q === r.loc && l[0]); if (o) return o.at; }
+    if (zip) { const o = (await lookup(zip + ' ' + town, near, 5)).find(o => o.zip === zip || o.name === zip); if (o) return o.at; }
+  } catch (e) { /* it stays off the map for now */ } return null;
+}
 
 // ---------- dragging: a card by its handle (or hold it), one photo by holding it, a line by holding its dash ----------
 let DRAG = null, HOLD = null, SKIP = 0;
@@ -732,41 +872,45 @@ function lineAt(l) { const k = +l.closest('.gap').querySelector('textarea').data
 function lift() {
   const h = HOLD; if (!h) return; clearTimeout(h.t); HOLD = null; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   const w = h.w, line = w.line != null, page = app.querySelector('.page'), r = w.el.getBoundingClientRect(), top = page.getBoundingClientRect().top + scrollY, Y = v => v + scrollY - top, g = line ? document.createElement('div') : w.el.cloneNode(true), f = C.flat(DAY.items);
-  const own = line ? w.line : f.findIndex(x => w.card ? x.id === w.card : x.k === 'ph' && x.ps.length === 1 && x.ps[0].i === w.photo), stay = !!w.photo; // (a photo's box stays where it is: other boxes can take the photo)
+  if (w.photo && SEL) { SEL.add(w.photo); ticks(); w.many = picked(); } const ids = w.photo ? w.many || [w.photo] : [];
+  const own = line ? w.line : f.findIndex(x => w.card ? x.id === w.card : x.k === 'ph' && x.ps.length === ids.length && x.ps.every(p => ids.includes(p.i))), stay = !!w.photo; // (a photo's box stays where it is: other boxes can take the photo)
   // every line and card, top to bottom: where it is, and which place in the day's list it has
   const v = [], at = [], cards = []; let n = 0; [...page.children].forEach((el, k) => { const i = DAY.items[k], b = el.getBoundingClientRect(); if (i.k !== 't') { cards.push({ id: i.id, ph: i.k === 'ph', a: Y(b.top), b: Y(b.bottom), el }); at[n] = Y(b.top) - 4; v.push({ el, at: n++, item: 1, end: Y(b.bottom) + 4 }); return; }
     [...el.querySelectorAll('.mir p')].forEach((p, j) => { const q = p.getBoundingClientRect(), t = !!p.textContent.replace(/\u200b/g, '').trim(); if (t) at[n] = Y(q.top) - (j ? 0 : 8); v.push({ el: p, at: n, item: t, end: Y(q.bottom) + 8 }); if (t) n++; }); });
   at[n] = v.length ? v[v.length - 1].end : 0;
-  if (line) { g.className = 'line'; g.textContent = f[w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = g.style.top = 0; if (w.photo) g.style.height = r.height + 'px'; document.body.append(g);
+  if (line) { g.className = 'line'; g.textContent = f[w.line].t; } g.classList.add('ghost'); g.style.width = r.width + 'px'; g.style.left = g.style.top = 0; if (w.photo) g.style.height = r.height + 'px'; if (ids.length > 1) { g.classList.add('stack'); const n = document.createElement('b'); n.className = 'n'; n.textContent = ids.length; g.append(n); } document.body.append(g);
   // a box leaves a slim marker (48 px) where it came from and the rest closes up; a photo or a line just stays there, faded
   const box = !stay && !line, full = own >= 0 ? at[own + 1] - at[own] : 0, gone = box ? r.height + 8 - 48 : 0, mark = document.createElement('div'), i = box && f[own]; mark.className = 'from'; if (i) { mark.innerHTML = '<span>' + esc(C.label(i)) + '</span>' + C.fmtTime(i.m); mark.style.transform = 'translateY(' + (at[own] + 4) + 'px)'; page.append(mark); }
-  const slot = document.createElement('div'); slot.className = 'slot'; slot.style.height = (line ? r.height : stay ? 60 : r.height) + 'px'; if (line) slot.style.borderRadius = '9px'; page.classList.add('drag'); w.el.classList.add(box ? 'gone' : 'held'); page.append(slot);
+  const slot = document.createElement('div'); slot.className = 'slot'; slot.style.height = (line ? r.height : stay ? 60 : r.height) + 'px'; if (line) slot.style.borderRadius = '9px'; page.classList.add('drag'); (ids.length > 1 ? ids.map(i => page.querySelector('[data-p="' + i + '"]')) : [w.el]).forEach(e => e.classList.add(box ? 'gone' : 'held')); page.append(slot);
   const bin = document.createElement('div'); bin.id = 'bin'; bin.textContent = 'Drop here to remove'; document.body.append(bin);
-  DRAG = { ...h, own, box, gone, mark, room: stay ? 68 : full, pad: line ? 0 : 4, v, at, cards, g, slot, bin, page, top, x0: r.left, dx: h.x - r.left, dy: h.y - r.top + (line ? 8 : 0), grab: h.y - r.top, cy: h.y, cx: h.x, key: null }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
+  DRAG = { ...h, ids, days: stay ? [...app.querySelectorAll('.strip:not([hidden]) button')] : [], own, box, gone, mark, room: stay ? 68 : full, pad: line ? 0 : 4, v, at, cards, g, slot, bin, page, top, x0: r.left, dx: h.x - r.left, dy: h.y - r.top + (line ? 8 : 0), grab: h.y - r.top, cy: h.y, cx: h.x, key: null }; SKIP = 1; aim(); DRAG.raf = requestAnimationFrame(roll);
 }
 /** Where it would land, worked out from the page as it was (without the thing you hold), so nothing jitters while the rest makes room. */
 function aim() {
-  const D = DRAG, y = D.cy + scrollY - D.top, bin = D.cy > innerHeight - 78, off = n => D.gone && n > D.own ? D.gone : 0; D.g.style.translate = (D.w.photo ? D.cx - D.dx : D.x0 + (D.cx - D.x) * .1) + 'px ' + (D.cy - D.dy) + 'px'; // (boxes and lines keep to their column)
-  const over = !bin && D.w.photo ? D.cards.find(c => c.ph && y > c.a && y < c.b) : null; let k = -1;
-  if (!bin && !over) { const ref = D.w.photo ? y : y - D.grab; let best = 1e9; D.at.forEach((a, n) => { if (D.gone && n === D.own + 1) return; const q = Math.abs(a - off(n) - ref); if (q < best) { best = q; k = n; } }); }
-  const same = D.own >= 0 && (k === D.own || k === D.own + 1); D.to = bin ? { bin: 1 } : over ? { join: over.id, same: over.el.contains(D.w.el) } : { at: k, same };
-  const key = bin ? 'bin' : over ? over.id : k; if (key === D.key) return; D.key = key; const open = k >= 0 && !(same && !D.gone), room = same ? D.gone : D.room; D.mark.classList.toggle('on', !same); if (D.gone || D.box) D.mark.style.transform = 'translateY(' + (D.at[D.own] + 4 + (open && k < D.own ? room : 0)) + 'px)';
+  const D = DRAG, y = D.cy + scrollY - D.top, day = D.cy < 330 && D.days.find(b => { const r = b.getBoundingClientRect(); return D.cx > r.left - 2 && D.cx < r.right + 2 && D.cy > r.top - 6 && D.cy < r.bottom + 6; }), bin = !day && D.cy > innerHeight - 78, off = n => D.gone && n > D.own ? D.gone : 0; D.g.style.translate = (D.w.photo ? D.cx - D.dx : D.x0 + (D.cx - D.x) * .1) + 'px ' + (D.cy - D.dy) + 'px'; // (boxes and lines keep to their column)
+  D.days.forEach(b => b.classList.toggle('join', b === day && b.dataset.y !== DAY.y));
+  const over = !bin && !day && D.w.photo ? D.cards.find(c => c.ph && y > c.a && y < c.b) : null; let k = -1;
+  if (!bin && !over && !day) { const ref = D.w.photo ? y : y - D.grab; let best = 1e9; D.at.forEach((a, n) => { if (D.gone && n === D.own + 1) return; const q = Math.abs(a - off(n) - ref); if (q < best) { best = q; k = n; } }); }
+  const same = D.own >= 0 && (k === D.own || k === D.own + 1); D.to = day ? { day: day.dataset.y, same: day.dataset.y === DAY.y } : bin ? { bin: 1 } : over ? { join: over.id, same: D.ids.every(i => over.el.querySelector('[data-p="' + i + '"]')) } : { at: k, same };
+  const key = day ? 'd' + day.dataset.y : bin ? 'bin' : over ? over.id : k; if (key === D.key) return; D.key = key; const open = k >= 0 && !(same && !D.gone), room = same ? D.gone : D.room; D.mark.classList.toggle('on', !same); if (D.gone || D.box) D.mark.style.transform = 'translateY(' + (D.at[D.own] + 4 + (open && k < D.own ? room : 0)) + 'px)';
   D.bin.classList.toggle('on', bin); D.cards.forEach(c => c.el.classList.toggle('join', c === over && !D.to.same)); D.slot.classList.toggle('on', open); if (open) D.slot.style.transform = 'translateY(' + (D.at[k] - off(k) + D.pad) + 'px)';
   for (const x of D.v) { if (D.gone && x.item && x.at === D.own) continue; const s = (D.gone && x.at > D.own ? -D.gone : 0) + (open && (x.at > k || (x.at === k && x.item)) ? room : 0); x.el.style.transform = s ? 'translateY(' + s + 'px)' : ''; }
 }
 /** Near the top or bottom of the screen the page scrolls along. */
 function roll() { const D = DRAG; if (!D) return; const y = D.cy, b = innerHeight - 78, v = y < 120 ? (y - 120) / 9 : y > b - 90 && y < b ? (y - b + 90) / 9 : 0; if (v) { scrollBy(0, v); aim(); } D.raf = requestAnimationFrame(roll); }
 function put(go) {
-  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(), w = D.w, o = D.to; if (go && o && o.bin) { const b = D.bin.getBoundingClientRect(); bye(D.g, [{ opacity: .94, transform: 'none' }, { opacity: 0, transform: 'translate(' + (b.left + b.width / 2 - from.left - from.width / 2) + 'px,' + (b.top + b.height / 2 - from.top - from.height / 2) + 'px) scale(.2)' }], 200, 20); } D.g.remove(); D.bin.remove();
+  const D = DRAG; if (!D) return; if (go) aim(); DRAG = null; cancelAnimationFrame(D.raf); const from = D.g.getBoundingClientRect(), w = D.w, o = D.to; if (go && o && o.bin) { const b = D.bin.getBoundingClientRect(); bye(D.g, [{ opacity: .94, transform: 'none' }, { opacity: 0, transform: 'translate(' + (b.left + b.width / 2 - from.left - from.width / 2) + 'px,' + (b.top + b.height / 2 - from.top - from.height / 2) + 'px) scale(.2)' }], 200, 20); } D.g.remove(); D.bin.remove(); D.days.forEach(b => b.classList.remove('join'));
+  if (go && w.photo && !D.moved && !SEL) return choose([w.photo]); // (held and let go: choose more)
   if (!go || !o || o.same) { // back to where it was
-    D.v.forEach(x => { x.el.style.transform = ''; }); D.cards.forEach(c => c.el.classList.remove('join')); D.slot.remove(); D.mark.remove(); w.el.classList.remove('held', 'gone'); setTimeout(() => D.page.classList.remove('drag'), CALM.matches ? 0 : 190);
+    D.v.forEach(x => { x.el.style.transform = ''; }); D.cards.forEach(c => c.el.classList.remove('join')); D.slot.remove(); D.mark.remove(); D.page.querySelectorAll('.held,.gone').forEach(e => e.classList.remove('held', 'gone')); setTimeout(() => D.page.classList.remove('drag'), CALM.matches ? 0 : 190);
     if (!CALM.matches && w.line == null) { const r = w.el.getBoundingClientRect(); w.el.animate([{ transform: 'translate(' + (from.left - r.left) + 'px,' + (from.top - r.top) + 'px) scale(' + from.width / r.width + ')', transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 200, easing: EASE }); } if (WAIT) refresh(); return;
   }
+  if (o.day) return toDay(D.ids, o.day); if (D.ids.length > 1) { const n = C.count(ofDay(D.ids)); LAND = { k: 'p' + w.photo, r: from }; return o.bin ? act.selcut() : arrange(n + ' moved.', l => C.movePhotos(l, D.ids, o, 'ph' + uid())); }
   if (o.bin) return w.photo ? cutPhoto(w.photo) : w.card ? cutCard(w.card) : cutLine(w.line);
   const t = tripOf(V.t); let id = w.card; const src = w.photo && (C.groupOf(DAY.items, w.photo) || {}).id; if (w.photo) { id = 'ph' + uid(); DAY.items = C.movePhoto(DAY.items, w.photo, o, id); id = (C.groupOf(DAY.items, w.photo) || {}).id; } else DAY.items = C.moveTo(DAY.items, w.line != null ? w.line : D.own, o.at);
   C.settle(DAY.items, [id, src].filter(Boolean)); if (w.card) LAND = { k: 'c' + w.card, r: from }; else if (w.photo) LAND = { k: 'p' + w.photo, r: from }; saveDay(t, DAY); keep(draw); const c = id && card(id); if (c) c.classList.add('land');
 }
-addEventListener('pointermove', e => { if (DRAG && e.pointerId === DRAG.id) { DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else if (HOLD && e.pointerId === HOLD.id && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > (HOLD.now ? 3 : 9)) { if (HOLD.now) { lift(); DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else { clearTimeout(HOLD.t); HOLD = null; } } });
+addEventListener('pointermove', e => { if (DRAG && e.pointerId === DRAG.id) { DRAG.cy = e.clientY; DRAG.cx = e.clientX; if (Math.hypot(e.clientX - DRAG.x, e.clientY - DRAG.y) > 10) DRAG.moved = 1; aim(); } else if (HOLD && e.pointerId === HOLD.id && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > (HOLD.now ? 3 : 9)) { if (HOLD.now) { lift(); DRAG.cy = e.clientY; DRAG.cx = e.clientX; aim(); } else { clearTimeout(HOLD.t); HOLD = null; } } });
 const endHold = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD = null; } };
 addEventListener('pointerup', () => { endHold(); put(true); }); addEventListener('pointercancel', () => { endHold(); put(false); });
 addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('[data-keep]')) e.preventDefault(); }); // (the keyboard stays up)
@@ -780,7 +924,7 @@ function openView(pid, some, by) {
   const d = V.s === 'day' ? DAY : daysOf(tripOf(V.t)).find(x => C.groupOf(x.items, pid)), l = some || d.items.filter(i => i.k === 'ph').flatMap(i => i.ps.map(p => ({ p, i }))); VIEW = { d, l, urls: [], by, n: Math.max(0, l.findIndex(x => x.p.i === pid)) };
   const v = $('view'); v.innerHTML = '<div class="vbar"><button data-a="closeview" aria-label="Close">' + I.cut + '</button><span id="vn"></span>' + (V.s === 'day' ? '<button data-a="cutview" aria-label="Remove this photo">' + I.bin + '</button>' : '<i style="width:44px"></i>') + '</div><div id="vrow">' + l.map(() => '<div class="slide"></div>').join('') + '</div><p id="vcap"></p>';
   const bars = () => [v.querySelector('.vbar'), $('vcap')], home = CALM.matches ? null : homeOf(VIEW, pid); v.getAnimations().forEach(a => a.cancel()); v.className = v.style.pointerEvents = v.style.background = '';
-  v.hidden = false; app.inert = $('nav').inert = $('map').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; if (home) VIEW.fly = { h: home, n: VIEW.n }; showSlide(); history.pushState(V, '');
+  v.hidden = false; app.inert = $('nav').inert = $('map').inert = true; document.documentElement.style.overflow = 'hidden'; const r = $('vrow'); r.scrollLeft = VIEW.n * r.clientWidth; r.onscroll = () => { const n = Math.round(r.scrollLeft / r.clientWidth); if (VIEW && n !== VIEW.n && VIEW.l[n]) { VIEW.n = n; showSlide(); } }; if (home) VIEW.fly = { h: home, n: VIEW.n }; showSlide(); { const v = { ...V, view: 1 }; hist(() => history.pushState(v, '')); }
   if (!CALM.matches) { v.animate([{ background: 'rgba(0,0,0,0)' }, { background: '#000' }], { duration: 220, easing: 'ease-out' }); bars().forEach(b => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 })); if (!home) r.animate([{ opacity: 0, scale: .94 }, { opacity: 1, scale: 1 }], { duration: 200, easing: EASE }); }
   // swiping down: the picture goes with your finger, what's behind shows through, and letting go sends it back to where it came from
   let H = null; const back = () => { const h = H; H = null; if (!h || !h.on) return; const e = h.e, t = e.style.transform; e.style.transform = ''; v.style.background = ''; bars().forEach(b => { b.style.opacity = ''; }); const S = VIEW; if (S) S.hold = 0; if (CALM.matches) rest(S); else { const a = e.animate([{ transform: t }, { transform: 'none' }], { duration: 220, easing: EASE }); a.onfinish = a.oncancel = () => rest(S); v.animate([{ background: 'rgba(0,0,0,' + h.dark + ')' }, { background: '#000' }], { duration: 220 }); } };
@@ -836,7 +980,7 @@ function shutView(ours) {
 addEventListener('keydown', e => { if (!VIEW) { if (e.key === 'Escape' && DRAG) put(false); return; } const r = $('vrow'); if (e.key === 'Escape') goBack(); else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') r.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * r.clientWidth }); });
 const settings = () => sheet('<h3>Settings</h3><p class="note">' + (KEY ? 'Everything you write is saved on this ' + DEV + ' as you type, and a few seconds later in your own Google account, in a Sheet called QuickDiary.</p><p class="note net">' + netLine() + '</p>' : 'Everything you write is only on this ' + DEV + ' so far. Connect it once and it also saves in your own Google account by itself, and your calendar fills in.</p>') +
   (!KEY || /key/.test(NET + ERR) ? conn() : '') + '<div class="list">' + (KEY ? row('calset', 'What fills in from your calendar') + row('recal', 'Read the calendar again') + row('mylink', 'Copy this diary’s link') : '') + row('backup', 'Save a backup file') + '<label class="row"><span>Load a backup file</span><input type="file" data-restore accept=".zip,.json,application/zip,application/json"></label></div>' +
-  (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The larger ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + (document.documentElement.classList.contains('short') ? ', screen ' + TALL + ' of ' + screen.height : '') + '. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search on the map: Photon by komoot. Town names: GeoNames (CC BY 4.0). Airports: OurAirports. Outlines: Natural Earth. Weather: Open-Meteo.com (CC BY 4.0).</p>');
+  (KEY ? '<p class="note">The link opens your diary on a new Home Screen icon or another device with everything in it. Keep it to yourself: it has your key.</p>' : '') + '<p class="note">Photos: small copies are saved online too. The larger ones are on this ' + DEV + ' and in your Photos.' + (KEY && CAL.at ? ' Calendar last read ' + clock(CAL.at) + '.' : '') + '</p><p class="note">QuickDiary ' + VERSION + (GAP ? ', screen ' + GAP : '') + '. Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search on the map: Photon by komoot. Town names: GeoNames (CC BY 4.0). Airports: OurAirports. Outlines: Natural Earth. Weather: Open-Meteo.com (CC BY 4.0).</p>');
 async function give(f) { const name = f.name; try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); }
 /** Everything in one file: the words as diary.json, and every photo. Read back by restore(), also into a new copy of the app. */
 async function makeBackup(say) {
@@ -860,12 +1004,12 @@ async function restore(f) {
 }
 let armed = 0;
 const act = {
-  back() { if (V.s === 'map' && MAP && MAP.back()) return; if (V.map) return goBack(); if (V.s === 'day' || V.s === 'read' || V.s === 'map') go({ s: 'trip', t: V.t }, 'swap'); else if (V.s === 'find' && V.from) go(V.from, 'swap'); else go({ s: 'home' }, 'swap'); },
-  pick() { towns(); if (dlg.open) dlg.close(); PICK = { t: V.t, at: Date.now() }; $('pick').click(); }, map() { go({ s: 'map', t: V.t }); }, mapat(b) { const id = b.closest('.fix').dataset.id; go({ s: 'map', t: V.t, at: id, card: id, map: 1 }); }, find() { go({ s: 'find', t: V.t, from: V }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
+  back() { if (V.s === 'map' && MAP && MAP.back()) return; if (V.n) return goBack(); go(V.s === 'day' || V.s === 'read' || V.s === 'map' ? { s: 'trip', t: V.t } : { s: 'home' }, 'swap'); },
+  pick() { towns(); if (dlg.open) dlg.close(); PICK = { t: V.t, at: Date.now() }; $('pick').click(); }, map() { go({ s: 'map', t: V.t }); }, mapat(b) { const id = b.closest('.fix').dataset.id; go({ s: 'map', t: V.t, at: id, card: id, map: 1 }); }, find() { if (dlg.open) dlg.close(); go({ s: 'find', t: V.t }); }, settings, new: newSheet, paste() { pasteSheet(tripOf(V.t)); },
   trip(b) { go({ s: 'trip', t: b.dataset.id }); }, day(b) { go({ s: 'day', t: V.t, y: b.dataset.y, map: V.s === 'day' ? V.map : undefined }, V.s === 'day' ? 'swap' : ''); }, read() { dlg.close(); go({ s: 'read', t: V.t }); },
   write() { go({ s: 'day', t: V.t, y: C.today() }, '', 'fade'); act.end(); const a = app.querySelectorAll('.gap textarea'), b = a[a.length - 1].getBoundingClientRect().bottom; scrollBy({ top: b - innerHeight * .42, behavior: 'instant' }); },
   hit(b) { go({ s: 'day', t: b.dataset.t, y: b.dataset.y, hit: b.dataset.h }); },
-  create() { const n = $('tn').value.trim(), s = $('ts').value || C.today(); if (!n) { $('tn').focus(); return toast('Give the trip a name.'); } const t = { id: uid(), name: n, start: s }; saveTrip(t); dlg.close(); calendar(1); go(active(t) ? { s: 'day', t: t.id, y: C.today() } : { s: 'trip', t: t.id }); },
+  create() { const n = $('tn').value.trim(), s = $('ts').value || C.today(); if (!n) { $('tn').focus(); return toast('Give the trip a name.'); } const t = { id: uid(), name: n, start: s }; saveTrip(t); dlg.close(); calendar(1); const now = active(t); go({ s: 'trip', t: t.id }, '', now ? '' : undefined); if (now) go({ s: 'day', t: t.id, y: C.today() }); },
   import() {
     const p = C.parseNote($('pt').value); if (!p.days.length) return toast('Nothing to add yet.'); let t = tripOf(V.t);
     if (!t) { t = { id: uid(), name: p.name || 'My trip', start: $('ps').value || C.today() }; saveTrip(t); }
@@ -874,18 +1018,29 @@ const act = {
   },
   here, end() { const a = app.querySelectorAll('.gap textarea'), x = a[a.length - 1]; x.focus(); if (x.value && !/\n$/.test(x.value)) { x.setSelectionRange(x.value.length, x.value.length); if (!document.execCommand('insertText', false, '\n')) { x.value += '\n'; x.dispatchEvent(new Event('input', { bubbles: true })); } } },
   daysize() { DAYS = DAYS === 'small' ? 'large' : 'small'; store.set('days', DAYS); keep(draw); }, fold(b) { const c = b.closest('.fix'), id = c.dataset.id; SMALL.ex = SMALL.ex.includes(id) ? SMALL.ex.filter(x => x !== id) : [...SMALL.ex, id]; folds(c); }, foldall() { SMALL = { all: anyBig(), ex: [] }; folds(); },
-  see(b) { const s = b.closest('.small'); openView((s ? s.querySelector('.pic') : b.parentNode).dataset.p); }, closeview() { goBack(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
+  select() { choose(); }, seldone() { chosen(); }, selall(b) { const l = [...b.closest('.fix').querySelectorAll('.pic')].map(e => e.dataset.p), on = l.every(i => SEL.has(i)); l.forEach(i => { if (on) SEL.delete(i); else SEL.add(i); }); ticks(); },
+  selbox() { const ids = picked(), n = C.count(ofDay(ids)), id = 'ph' + uid(), g = DAY.items.find(i => i.k === 'ph' && i.ps.length === ids.length && i.ps.every(p => SEL.has(p.i))); if (!ids.length) return; if (g) { SEL.clear(); ticks(); return toast('They already have their own box.'); } arrange(n + ' in ' + (ids.length === 1 ? 'its' : 'their') + ' own box.', l => C.movePhotos(l, ids, { own: 1 }, id)); const c = card(id); if (c) { c.classList.add('land'); const r = c.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 120) c.scrollIntoView({ block: 'center', behavior: CALM.matches ? 'instant' : 'smooth' }); } },
+  selcut() { const ids = picked(), n = C.count(ofDay(ids)); if (!ids.length) return; const w = new Set(ids); app.querySelectorAll('.page .pic.on').forEach(e => { if (e.getBoundingClientRect().top < innerHeight) bye(e); }); arrange(n + ' removed.', l => { l.forEach(g => { if (g.k === 'ph') g.ps = g.ps.filter(p => !w.has(p.i)); }); const o = C.tidy(l.filter(g => g.k !== 'ph' || g.ps.length)); o.forEach(g => { if (g.k === 'ph') C.fit(g); }); return o; }); },
+  selmove() {
+    const t = tripOf(V.t), ids = picked(), th = p => '<span class="th">' + (PIC.has(p.i) ? '<img alt="" src="' + PIC.get(p.i) + '">' : '') + '</span>', bs = DAY.items.filter(i => i.k === 'ph' && !ids.every(q => i.ps.some(p => p.i === q))), ys = strip(t).filter(y => y !== DAY.y); if (!ids.length) return;
+    sheet('<h3>Move ' + C.count(ofDay(ids)) + '</h3>' + (bs.length ? '<div class="list">' + bs.map(i => '<button class="row" data-a="selto" data-id="' + esc(i.id) + '">' + th(i.ps[0]) + '<span><b>' + esc(C.label(i)) + '</b><small>' + C.fmtRange(i.m, i.e) + ' · ' + C.count(i.ps) + '</small></span></button>').join('') + '</div>' : '') + (ys.length ? '<div class="list">' + ys.map(y => '<button class="row" data-a="selday" data-y="' + y + '"><span><b>' + dayNo(t, y) + '</b><small>' + esc([C.fmtDay(y), getDay(t, y).title].filter(Boolean).join(' · ')) + '</small></span>' + I.go + '</button>').join('') + '</div>' : ''));
+  },
+  selto(b) { const id = b.dataset.id, ids = picked(), n = C.count(ofDay(ids)); dlg.close(); arrange(n + ' moved.', l => C.movePhotos(l, ids, { join: id })); const c = card(id); if (c) c.classList.add('land'); }, selday(b) { const ids = picked(); dlg.close(); toDay(ids, b.dataset.y); },
+  spot() { const id = newSpot(document.activeElement); EDIT = id; saveDay(tripOf(V.t), DAY, 1); keep(draw); const c = card(id), x = c.querySelector('[data-nm]'); x.focus({ preventScroll: true }); const r = c.getBoundingClientRect(); scrollBy({ top: r.top - innerHeight * .24, behavior: CALM.matches ? 'instant' : 'smooth' }); },
+  respot(b) { const id = b.closest('.fix').dataset.id; EDIT = id; keep(draw); const x = card(id).querySelector('[data-nm]'); x.focus({ preventScroll: true }); x.select(); }, sug(b) { const o = FOUND[+b.dataset.k]; if (o) placeOn(EDIT, { name: o.name, loc: o.sub, lat: +o.at[1].toFixed(6), lon: +o.at[0].toFixed(6) }); },
+  async gpaste() { const id = EDIT; let s = ''; try { s = await navigator.clipboard.readText(); } catch (e) { return toast('Hold the box and choose Paste.'); } const l = C.mapLink(s); if (!l) return toast('That isn’t a Google Maps link. In Google Maps: Share, then Copy.', 0, 5000); if (V.s === 'day' && DAY.items.some(i => i.id === id)) useLink(id, l); },
+  see(b) { if (SEL) return tick(b.parentNode.dataset.p); const s = b.closest('.small'); openView((s ? s.querySelector('.pic') : b.parentNode).dataset.p); }, closeview() { goBack(); }, cut(b) { cutCard(b.closest('.fix').dataset.id); }, cutpic(b) { cutPhoto(b.parentNode.dataset.p); },
   cutview() { const S = VIEW, p = S.l[S.n].p.i; S.cut = 1; cutPhoto(p); S.l.splice(S.n, 1); if (!S.l.length) return goBack(); const r = $('vrow'), end = S.n === S.l.length; bye(r.children[S.n], [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .86 }], 150, 8); r.children[S.n].remove(); S.n = Math.min(S.n, S.l.length - 1); r.scrollLeft = S.n * r.clientWidth; if (!CALM.matches) r.children[S.n].animate([{ transform: 'translateX(' + (end ? -1 : 1) * r.clientWidth + 'px)' }, { transform: 'none' }], { duration: 260, easing: EASE }); S.on = null; showSlide(); },
   calset: calSheet, never(b) { const n = C.fold(b.dataset.n).trim(); if (!SET.never.includes(n)) SET.never.push(n); saveSet(); if (dlg.open) dlg.close(); else if (V.s === 'day' && !typing()) { WAIT = false; keep(draw); } toast('It won’t fill in again. To undo: ⋯, What fills in from your calendar.', 0, 5000); }, allow(b) { SET.never = SET.never.filter(x => x !== b.dataset.n); saveSet(); calSheet(); },
   allday() { sheet('<h3>All-day events</h3><div class="list">' + DAY.all.map(n => row('never', 'Never show “' + esc(n) + '”', 'red', ' data-n="' + esc(n) + '"')).join('') + row('calset', 'What fills in from your calendar') + '</div>'); },
   place() { sheet('<h3>Where were you?</h3><label class="field">Place<input id="pl" autocomplete="off" value="' + esc(C.placeLine(DAY)) + '"></label><div class="acts"><button class="btn main" data-a="setplace">Save</button></div>'); },
-  sort() { const was = JSON.stringify(DAY.items); dlg.close(); DAY.items.forEach(i => { delete i.mv; }); DAY.items = C.order(DAY.items); changed(tripOf(V.t), DAY); undoable('In time order.', d => { d.items = JSON.parse(was); }); },
+  sort() { const was = JSON.stringify(DAY.items); dlg.close(); DAY.items.forEach(i => { if (!C.isSpot(i)) delete i.mv; }); DAY.items = C.order(DAY.items); changed(tripOf(V.t), DAY); undoable('In time order.', d => { d.items = JSON.parse(was); }); },
   setplace() { DAY.place = $('pl').value.trim(); if (!DAY.place) delete DAY.here; saveDay(tripOf(V.t), DAY); dlg.close(); keep(draw); },
-  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + row('place', 'Change the place') + (DAY.items.some(i => i.mv) ? row('sort', 'Put everything in time order') : '') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + (KEY ? row('calset', 'What fills in from your calendar') : '') + '</div>'); },
+  daymenu() { sheet('<h3>' + dayNo(tripOf(V.t), V.y) + '</h3><div class="list">' + row('place', 'Change the place') + (DAY.items.some(i => i.mv && !C.isSpot(i)) ? row('sort', 'Put everything in time order') : '') + row('find', 'Search') + row('paste', 'Paste from Notes') + row('read', 'Read the whole trip') + (KEY ? row('calset', 'What fills in from your calendar') : '') + '</div>'); },
   tripmenu() { const t = tripOf(V.t); armed = 0; sheet('<h3>' + esc(t.name) + '</h3><label class="field">Name<input id="rn" autocomplete="off" value="' + esc(t.name) + '"></label><label class="field">First day<input id="rs" type="date" value="' + t.start + '"></label><div class="acts"><button class="btn main" data-a="edit">Save</button></div><div class="list">' + photoBtn('row', 'Add photos and videos to every day<small>Press the check once, then wait</small>') + row('paste', 'Paste from Notes') + row('done', t.done ? 'The trip isn’t over' : 'The trip is over') + row('kill', 'Delete the trip', 'red') + '</div>'); },
   edit() { const t = tripOf(V.t); t.name = $('rn').value.trim() || t.name; t.start = $('rs').value || t.start; saveTrip(t); dlg.close(); draw(); },
   done() { const t = tripOf(V.t); t.done = !t.done; saveTrip(t); dlg.close(); draw(); },
-  kill(b) { if (!armed) { armed = 1; b.firstChild.textContent = 'Tap again to delete it and all its days'; return; } const t = tripOf(V.t); t.del = 1; saveTrip(t); forget(t); dlg.close(); go({ s: 'home' }, 'swap'); },
+  kill(b) { if (!armed) { armed = 1; b.firstChild.textContent = 'Tap again to delete it and all its days'; return; } const t = tripOf(V.t); t.del = 1; saveTrip(t); forget(t); dlg.close(); if (V.n && V.p && V.p.s === 'home') goBack(); else go({ s: 'home' }, 'swap'); },
   async share() { const t = tripOf(V.t), s = C.tripText(t, daysOf(t)); try { if (navigator.share) return await navigator.share({ title: t.name, text: s }); } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(s); toast('The whole trip is copied.'); } catch (e) { give(new File([s], t.name + '.txt', { type: 'text/plain' })); } },
   key(b) {
     const x = b.closest('.conn').querySelector('input'), m = x.value.match(/(?:[#?&]k=)([\w-]+)/) || x.value.trim().match(/^([\w-]{8,})$/); if (!m) return toast('That link has no key in it.');
@@ -903,10 +1058,14 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
   const l = e.target.closest('.dash'); if (l) { const x = l.closest('.gap').querySelector('textarea'), at = x.value.split('\n').slice(0, +l.dataset.l).join('\n').length + (+l.dataset.l ? 1 : 0); x.focus(); x.setSelectionRange(at, at); } });
 
 // ---------- start: straight to tonight's page while a trip is on ----------
-measure(); ATOPEN = inUse(); setTimeout(sweep, 4000); setTimeout(halfway, 900); setTimeout(slim, 7000);
-function tonight() { const t = trips().find(active); V = { s: 'home' }; history.replaceState(V, ''); if (t) { V = { s: 'day', t: t.id, y: C.today() }; history.replaceState({ s: 'trip', t: t.id }, ''); history.pushState(V, ''); } draw(); }
-carry(); tonight();
-let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap', ''); } calendar(); sync(); };
+$('selbar').querySelector('.bin').innerHTML = I.bin; measure(); ATOPEN = inUse(); { const t = trips().find(active), l = t ? daysOf(t).filter(d => !d.sp && d.items.some(i => i.k === 'ph')) : []; if (l.length) apart(t, l); } setTimeout(sweep, 4000); setTimeout(halfway, 900); setTimeout(slim, 7000);
+function tonight(open) {
+  const t = trips().find(active), had = open ? history.state : null;
+  if (had && had.n != null && had.on === C.today() && (!had.t || (tripOf(had.t) && !tripOf(had.t).del))) { if (had.view) stepBack(); V = PATH[had.n] = had; delete V.view; draw(); scrollTo(0, V.top || 0); return; } // (the iPhone dropped the page and loads it again, or it's a new version: still where you were)
+  V = PATH[0] = { s: 'home', n: 0, on: C.today() }; history.replaceState(V, ''); if (t) for (const v of [{ s: 'trip', t: t.id }, { s: 'day', t: t.id, y: C.today() }]) { V = PATH[V.n + 1] = { ...v, n: V.n + 1, p: bare(V), on: V.on }; history.pushState(V, ''); } draw();
+}
+carry(); tonight(1);
+let SHOWN = C.today(); const wake = () => { if (document.hidden) return; if (C.today() !== SHOWN && !typing()) { const was = SHOWN; SHOWN = C.today(); if (V.s === 'day' && V.y === was) go({ s: 'day', t: V.t, y: SHOWN }, 'swap', ''); } calendar(); sync(); if (V.s === 'day' && DAY && DAY.items.some(i => i.q)) links(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) sync('out'); else wake(); }); addEventListener('offline', netShow); addEventListener('online', () => { sync(); calendar(); if (V.s === 'day' && DAY) weather(tripOf(V.t), DAY); }); wake();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && /^http/.test(location.protocol)) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active.postMessage('big'), 5000)).catch(() => {});

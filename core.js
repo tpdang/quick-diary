@@ -4,6 +4,8 @@
  *   {k:'t', t:'line\nline'}                              your words, one line per dash
  *   {k:'ev', id, m, e, name, loc}                        a calendar event (m, e: minutes after the day's midnight)
  *   {k:'ph', id, m, e, ps, lat, lon, pl, name}           photos taken together (ps: [{i: photo id, s: its time in seconds, z: file size}])
+ *   {k:'ev', g:1, id, m, mv:1, name, loc, lat, lon, u}   an exact place you put in yourself: no time, it stays where it's put
+ * g on photos too: their box is at an exact place (name, loc: its address, u: its Google Maps link).
  */
 (function (root) {
   'use strict';
@@ -60,7 +62,9 @@
     return tidy([...head, ...l.sort((a, b) => a.m - b.m).flatMap(b => b.x)]);
   }
   /** After moving something by hand: a card that's no longer in its time order is marked, so nothing moves it back. */
-  function settle(items, ids) { for (const id of ids) { const c = items.find(x => x.id === id); if (!c) continue; delete c.mv; if (!inOrder(items)) c.mv = 1; } return items; }
+  function settle(items, ids) { for (const id of ids) { const c = items.find(x => x.id === id); if (!c || isSpot(c)) continue; delete c.mv; if (!inOrder(items)) c.mv = 1; } return items; }
+  /** The same for every photo box that isn't what it was (was: the day before): photos coming or going change a box's times, and it stays where it is. */
+  function settled(items, was) { const ids = g => g.ps.map(p => p.i).join(), b = new Map(was.filter(i => i.k === 'ph').map(g => [g.id, ids(g)])); return settle(items, items.filter(g => g.k === 'ph' && b.get(g.id) !== ids(g)).map(g => g.id)); }
   /** Marks every card that's out of order as placed by hand. */
   function asPlaced(items) { let top = -1; for (const c of items) if (c.k !== 't' && !c.mv) { if (c.m < top) c.mv = 1; else top = c.m; } return items; }
   const remove = (items, id) => tidy((items || []).filter(x => x.id !== id));
@@ -74,16 +78,22 @@
   const groupOf = (items, pid) => items.find(x => x.k === 'ph' && x.ps.some(p => p.i === pid));
   /** Takes one photo out of its group (an empty group goes too). */
   function dropPhoto(items, pid) { const g = groupOf(items, pid); if (!g) return tidy(items); g.ps = g.ps.filter(p => p.i !== pid); if (!g.ps.length) return remove(items, g.id); fit(g); return tidy(items); }
-  /** Moves one photo: into another group (join), or to its own spot in the flat list (at). */
-  function movePhoto(items, pid, to, id) {
-    const g = groupOf(items, pid); if (!g || to.join === g.id) return tidy(items);
-    const p = g.ps.find(x => x.i === pid);
-    if (to.join) { const h = items.find(x => x.id === to.join); if (!h) return tidy(items); h.ps.push(p); fit(h); return dropPhoto2(items, g, pid); }
-    if (g.ps.length === 1) return moveTo(items, flat(items).indexOf(g), to.at);
-    const n = fit({ k: 'ph', id, ps: [p], lat: g.lat, lon: g.lon, pl: g.pl, name: g.name }); if (g.own) n.own = 1;
-    return dropPhoto2(putAt(items, n, to.at), g, pid);
+  /**
+   * Moves photos, from one box or several: into another box (join), to a box of their own at a place in the flat list (at), or to one right beside the box
+   * they came from, before or after it by time (own). Boxes that end up empty go; words stay. id: the new box's.
+   */
+  function movePhotos(items, pids, to, id) {
+    items = tidy(items); const want = new Set(pids), from = items.filter(x => x.k === 'ph' && x.id !== to.join && x.ps.some(p => want.has(p.i))), ps = from.flatMap(g => g.ps.filter(p => want.has(p.i))); if (!ps.length) return items;
+    const g = from[0], whole = from.length === 1 && ps.length === g.ps.length, cut = () => { for (const x of from) { x.ps = x.ps.filter(p => !want.has(p.i)); if (x.ps.length) fit(x); else items = remove(items, x.id); } return tidy(items); };
+    if (to.join) { const h = items.find(x => x.id === to.join); if (!h || h.k !== 'ph') return items; h.ps.push(...ps); fit(h); return cut(); }
+    if (whole) return to.own ? items : moveTo(items, flat(items).indexOf(g), to.at);
+    const n = fit({ k: 'ph', id, ps, lat: g.lat, lon: g.lon, pl: g.pl, name: g.own && !g.g ? g.name : '' }), c = centre(ps); if (g.own && !g.g) n.own = 1; if (c) { n.lat = c[0]; n.lon = c[1]; }
+    if (!to.own) { items = putAt(items, n, to.at); return cut(); }
+    const f = flat(items), i = f.indexOf(g), left = g.ps.filter(p => !want.has(p.i)), after = left.length && Math.min(...left.map(p => p.s)) <= ps.reduce((a, p) => Math.min(a, p.s), 1e9); if (g.mv) n.mv = 1; items = putAt(items, n, after ? i + 1 : i); items = cut(); return inOrder(items) ? items : order(items);
   }
-  function dropPhoto2(items, g, pid) { g.ps = g.ps.filter(p => p.i !== pid); if (!g.ps.length) return remove(items, g.id); fit(g); return tidy(items); }
+  const movePhoto = (items, pid, to, id) => movePhotos(items, [pid], to, id);
+  /** Back to how the day was (Undo), with any line written since. */
+  function backTo(items, was) { const old = tidy(was), had = new Set(old.flatMap(i => i.k === 't' ? lines(i.t) : [])), more = items.flatMap(i => i.k === 't' ? lines(i.t) : []).filter(l => !had.has(l)), e = old[old.length - 1]; if (more.length) e.t = [e.t, ...more].filter(s => s.trim()).join('\n'); return old; }
   /** Days from before v0.2 listed only the photos' times. `o`: which of the group's old small previews is this photo's. */
   function upgrade(items) {
     for (const g of items || []) if (g.k === 'ph' && !g.ps) { const n = g.ts.length, st = Math.max(1, Math.floor(n / 4)); g.ps = g.ts.map((s, k) => { const p = { i: g.id + '-' + k, s }; if (k % st === 0 && k / st < 4) p.o = k / st; return p; }); delete g.ts; delete g.n; }
@@ -122,27 +132,50 @@
     const r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2);
     return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y));
   }
-  /** Photos (y, s: seconds after midnight, lat, lon) of one day -> groups taken together. */
-  function groups(photos) {
-    const out = [];
+  const where = p => p.la != null ? [p.la, p.lo] : p.lat != null ? [p.lat, p.lon] : null, apart = (a, b) => a && b ? km(a[0], a[1], b[0], b[1]) : 0;
+  /** The spot in the middle of the crowd (one of them, not an average out in a lake). */
+  function centre(ps) { let l = ps.map(where).filter(Boolean); if (l.length > 60) l = l.filter((_, i) => i % Math.ceil(l.length / 60) === 0); if (l.length < 3) return l[0] || null; let best = null, d = Infinity; for (const a of l) { let t = 0; for (const b of l) t += apart(a, b); if (t < d) { d = t; best = a; } } return best; }
+  /**
+   * How far apart two photos can say they were and still be one place. Indoors an iPhone only guesses where it is, often a street away (owner, 2026-12-23: two photos in one hotel room's hall,
+   * a minute apart, on both sides of the road). After more than ten minutes a smaller step counts as somewhere else.
+   */
+  const reach = min => min > 10 ? .07 : .15;
+  /** Photos of one day, in time order -> the places they were taken at, one after the other. A new one starts after a long pause or somewhere else; one or two that jump away and back again are the phone's mistake. */
+  function stops(photos) {
+    let out = []; const min = (a, b) => (b[0].s - a[a.length - 1].s) / 60;
     for (const p of photos.slice().sort((a, b) => a.s - b.s)) {
-      const g = out[out.length - 1], q = g && g[g.length - 1], gap = q ? (p.s - q.s) / 60 : 0;
-      const far = q && p.lat != null && q.lat != null && gap > 15 && km(p.lat, p.lon, q.lat, q.lon) > 1.5;
-      if (!g || gap > GAP || far) out.push([p]); else g.push(p);
+      const g = out[out.length - 1], gap = g ? min(g, [p]) : 0, at = where(p), c = g && at ? centre(g.slice(-12)) : null; // (g.slice: hundreds in one place stay quick)
+      if (!g || gap > GAP || (c && apart(c, at) > reach(gap))) out.push([p]); else g.push(p);
     }
+    for (let i = 1; i < out.length - 1; i++) if (out[i].length < 3 && min(out[i - 1], out[i + 1]) <= 15 && centre(out[i - 1]) && centre(out[i + 1]) && apart(centre(out[i - 1]), centre(out[i + 1])) <= reach(0)) { out.splice(i - 1, 3, [...out[i - 1], ...out[i], ...out[i + 1]]); i = Math.max(0, i - 2); }
     return out;
+  }
+  /** The same as boxes: a walk with a picture here and there (four stops or more in a row, each with one or two, minutes apart; three on a ship or a train) is one, not a box for each picture. */
+  function groups(photos) {
+    const out = [], l = stops(photos); for (let i = 0; i < l.length;) { let j = i; while (j + 1 < l.length && l[j].length < 3 && l[j + 1].length < 3 && (l[j + 1][0].s - l[j][l[j].length - 1].s) / 60 <= 12) j++; let ride = 1; for (let k = i; k < j; k++) if (apart(centre(l[k]), centre(l[k + 1])) < (l[k + 1][0].s - l[k][l[k].length - 1].s) / 3600 * 12) ride = 0; if (j - i >= (ride ? 2 : 3)) { out.push(l.slice(i, j + 1).flat()); i = j + 1; } else out.push(l[i++]); }
+    return out;
+  }
+  /** Boxes from before v0.9 with photos of several places in them come apart, right where they are. The part with the most photos stays the box it was. Not ones at an exact place. Returns how many boxes were. */
+  function splitPlaces(day, uid) {
+    let n = 0; day.items = tidy(day.items);
+    for (const g of day.items.filter(x => x.k === 'ph' && !x.g && x.ps.length > 1)) {
+      const l = groups(g.ps); if (l.length < 2) continue; n++; const most = l.reduce((a, b) => b.length > a.length ? b : a), at = day.items.indexOf(g);
+      const l2 = l.map(ps => { const c = centre(ps), x = ps === most ? Object.assign({}, g, { ps }) : { k: 'ph', id: 'ph' + uid(), ps, lat: g.lat, lon: g.lon, pl: c && g.lat != null && apart(c, [g.lat, g.lon]) < 2 ? g.pl : '', name: '' }; if (g.mv) x.mv = 1; if (c) { x.lat = c[0]; x.lon = c[1]; } return fit(x); });
+      day.items = tidy([...day.items.slice(0, at), ...l2, ...day.items.slice(at + 1)]);
+    }
+    if (n && !inOrder(day.items)) day.items = order(day.items); return n;
   }
   const r4 = x => Math.round(x * 1e4) / 1e4; // (11 m: plenty for a pin)
   /** Adds photos to a day, each with its own spot (la, lo) if it says. Picked again, now with a place, one already there gets it too. Ones already there keep their place; new ones close in time to a group join it. Each gets its id (p.i). Returns how many are new. */
   function addPhotos(day, photos, uid) {
     const had = day.items.filter(x => x.k === 'ph').flatMap(x => x.ps), used = new Set(), now = new Set(), fresh = [];
-    const same = f => { for (const p of photos) if (!p.i) { const q = had.find(h => h.s === p.s && !used.has(h) && f(h, p)); if (q) { used.add(q); p.i = q.i; if (p.z) q.z = p.z; if (p.lat != null && q.la == null) { q.la = r4(p.lat); q.lo = r4(p.lon); const g = groupOf(day.items, q.i); if (g.lat == null) { g.lat = p.lat; g.lon = p.lon; } } } } };
+    const same = f => { for (const p of photos) if (!p.i) { const q = had.find(h => h.s === p.s && !used.has(h) && f(h, p)); if (q) { used.add(q); p.i = q.i; if (p.z) q.z = p.z; if (p.lat != null && q.la == null) { q.la = r4(p.lat); q.lo = r4(p.lon); const g = groupOf(day.items, q.i); if (g.lat == null) { g.lat = p.lat; g.lon = p.lon; } delete day.sp; } } } }; // (sp: its boxes have been looked at for places; now there's more to know)
     same((h, p) => h.z && h.z === p.z); same(() => true);
     for (const p of photos) if (!p.i) { p.i = 'p' + uid(); fresh.push(p); }
     for (const g of groups(fresh)) {
       const m = Math.floor(g[0].s / 60), e = Math.floor(g[g.length - 1].s / 60), spot = g.find(p => p.lat != null), ps = g.map(p => { const o = { i: p.i, s: p.s, z: p.z || 0 }; if (p.v) o.v = p.v; if (p.lat != null) { o.la = r4(p.lat); o.lo = r4(p.lon); } return o; });
-      const near = day.items.find(x => x.k === 'ph' && m <= x.e + GAP && e >= x.m - GAP &&
-        !(spot && x.lat != null && km(spot.lat, spot.lon, x.lat, x.lon) > 1.5));
+      const c = centre(g), gap = x => { let best = 1e9, q = null; for (const p of x.ps) { const d = p.s < g[0].s ? g[0].s - p.s : p.s > g[g.length - 1].s ? p.s - g[g.length - 1].s : 0; if (d < best || (d === best && !where(q))) { best = d; q = p; } } return { min: best / 60, at: where(q) || (x.lat != null ? [x.lat, x.lon] : null) }; };
+      const near = (day.items.filter(x => x.k === 'ph').map(x => ({ x, ...gap(x) })).filter(o => o.min <= GAP && !(c && o.at && apart(c, o.at) > reach(o.min))).sort((a, b) => a.min - b.min)[0] || {}).x;
       if (near) { near.ps.push(...ps); fit(near); if (near.lat == null && spot) { near.lat = spot.lat; near.lon = spot.lon; } }
       else day.items = insert(day.items, { k: 'ph', id: 'ph' + uid(), m, e, ps, lat: spot ? spot.lat : null, lon: spot ? spot.lon : null, pl: '', name: '' }, now);
     }
@@ -260,9 +293,29 @@
     }
     return out;
   }
-  const label = i => i.k === 'ev' ? i.name : i.name || i.pl || (i.ps.length > 1 ? 'Photos' : i.ps[0].v ? 'Video' : 'Photo');
+  // ---------- exact places: from a Google Maps link ----------
+  /** A place you put in yourself, without photos. */
+  const isSpot = i => !!i && i.k === 'ev' && !!i.g;
+  /** The Google Maps link in some text: {u: the link, name: words that came with it}. null: none. */
+  function mapLink(text) {
+    const s = String(text || ''), m = s.match(/https?:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.[a-z.]{2,6}\/maps|maps\.google\.[a-z.]{2,6}\/)[^\s<>"]*/i); if (!m) return null;
+    return { u: m[0].replace(/[).,;]+$/, ''), name: s.replace(m[0], ' ').split('\n').map(clean).filter(Boolean)[0] || '' };
+  }
+  const shortLink = u => /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl)\//i.test(u);
+  /** What a full link says: {name, loc, lat, lon}. Shared from an iPhone it has the name and address, from a computer the name and the exact spot. null: it isn't about one place. */
+  function readLink(u) {
+    let x; try { x = new URL(u); } catch (e) { return null; } const out = { name: '', loc: '', lat: null, lon: null }, num = (a, b) => { a = +a; b = +b; if (isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180) { out.lat = +a.toFixed(6); out.lon = +b.toFixed(6); } };
+    const pl = x.pathname.match(/\/maps\/(?:place|search)\/([^/]*)/), at = u.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/), eye = x.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/); let q = x.searchParams.get('q') || x.searchParams.get('query') || '';
+    if (pl) try { q = decodeURIComponent(pl[1].replace(/\+/g, ' ')); } catch (e) { q = ''; } q = q.replace(/\s+/g, ' ').trim();
+    if (at) num(at[1], at[2]); const c = q.match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/); if (c) { if (!at) num(c[1], c[2]); q = ''; } else if (!at && eye && pl) num(eye[1], eye[2]); if (/^\d+°/.test(q)) q = '';
+    const jp = q.match(/^(?:日本|Japan)?[,\s]*(〒\s?\d{3}-?\d{4})\s*(.*)$/); // (written the Japanese way: postcode, address, then the name)
+    if (jp) { const r = jp[2].match(/^(.*\d(?:[−‐ー―-]\d+)*|.*?丁目[^\s]*)\s+(\S.*)$/); out.name = r ? r[2] : jp[2]; out.loc = (r ? r[1] + ' ' : '') + jp[1].replace(/\s/g, ''); }
+    else if (q) { const k = q.indexOf(', '); out.name = k < 0 ? q : q.slice(0, k); out.loc = k < 0 ? '' : q.slice(k + 2); }
+    return out.name || out.lat != null ? out : null;
+  }
+  const label = i => isSpot(i) ? i.name || 'Place' : i.k === 'ev' ? i.name : i.name || i.pl || (i.ps.length > 1 ? 'Photos' : i.ps[0].v ? 'Video' : 'Photo');
   function placesOf(day) {
-    const s = []; for (const i of (day && day.items) || []) if (i.k === 'ph' && (i.name || i.pl)) { const n = i.name || i.pl; if (!s.includes(n)) s.push(n); }
+    const s = []; for (const i of (day && day.items) || []) { const n = i.k !== 'ph' ? '' : i.g ? i.pl : i.name || i.pl; if (n && !s.includes(n)) s.push(n); } // (an exact place is on its box; the day says the town)
     return s;
   }
   function placeLine(day) {
@@ -282,7 +335,7 @@
       out.push('', 'Day ' + (daysBetween(trip.start, d.y) + 1) + (d.title ? ': ' + d.title : ''), [fmtDay(d.y, true), placeLine(d), wxLine(d.wx)].filter(Boolean).join(' · '));
       for (const i of d.items) {
         if (i.k === 't') lines(i.t).forEach(l => out.push('- ' + l));
-        else out.push(fmtRange(i.m, i.k === 'ph' ? i.e : null) + '  ' + label(i));
+        else out.push((isSpot(i) ? '' : fmtRange(i.m, i.k === 'ph' ? i.e : null) + '  ') + label(i) + (i.g && i.loc ? ', ' + i.loc : ''));
       }
     }
     return out.join('\n');
@@ -360,7 +413,7 @@
     return out;
   }
 
-  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, jpegSize, isVideo, fmtLen, count, highlights,
+  const api = { ymd, at, addDays, daysBetween, place, today, fmtTime, fmtRange, fmtDay, lines, hasWords, tidy, insert, inOrder, order, settle, settled, asPlaced, remove, flat, moveTo, putAt, fit, groupOf, dropPhoto, movePhoto, movePhotos, backTo, stops, splitPlaces, centre, where, isSpot, mapLink, shortLink, readLink, upgrade, move, wanted, allDay, addEvents, km, groups, addPhotos, exif, movie, jpegSize, isVideo, fmtLen, count, highlights,
     readPlaces, nearest, placeName, clean, BUL, parseNote, label, placesOf, placeLine, wxLine, tripText, fold, search, zipper, unzip, newer, merge, pack, unpack };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(typeof self !== 'undefined' ? self : this);

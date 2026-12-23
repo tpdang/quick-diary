@@ -8,6 +8,14 @@
   // ---------- the story: every moment in order ----------
   /** Where a photo was taken: its own spot, else its box's. */
   const spotOf = (p, i) => p.la != null ? [p.lo, p.la] : i && i.lat != null ? [i.lon, i.lat] : null;
+  /**
+   * Where a box's photos go on the map: photo id -> spot. Photos of one stop share one, in the middle: indoors an iPhone only guesses, and two taken in the same hotel
+   * were on both sides of the street (owner, 2026-12-23). A box at an exact place has all of its photos there.
+   */
+  function spotsOf(i) {
+    const o = new Map(); if (i.g && i.lat != null) { i.ps.forEach(p => o.set(p.i, [i.lon, i.lat])); return o; }
+    for (const l of C.stops(i.ps)) { const c = C.centre(l), at = c ? [c[1], c[0]] : null; if (at) l.forEach(p => o.set(p.i, p.la != null ? at : null)); } o.forEach((v, k) => { if (!v) o.delete(k); }); return o;
+  }
   function middle(l) { // (the spot in the middle of the crowd, not an average out in a lake)
     if (l.length < 3) return l[0] || null; const s = l.length > 60 ? l.filter((_, i) => i % Math.ceil(l.length / 60) === 0) : l;
     let best = null, d = Infinity; for (const a of s) { let t = 0; for (const b of s) t += km(a, b); if (t < d) { d = t; best = a; } } return best;
@@ -24,13 +32,13 @@
       const known = cards.some(i => i.lat != null), typed = !known && d.place && find ? find(d.place, near) : null, own = known ? null : typed ? typed.at : d.here && d.here.lat != null ? [d.here.lon, d.here.lat] : null; // (the day's own place counts when nothing in it has one)
       if (d.title || first.length || own) { const at = own; if (at) near = at; out.push({ k: 'day', key: 'd' + d.y, y: d.y, n, name: d.title || C.fmtDay(d.y, true), lines: first, ps: [], at, pts: at ? [at] : [], t: C.daysBetween(trip.start, d.y) * 1440 + 240 }); }
       items.forEach((i, k) => {
-        if (i.k === 't') return; const s = { k: i.k, key: i.id, id: i.id, y: d.y, n, m: i.m, e: i.e, t: C.daysBetween(trip.start, d.y) * 1440 + i.m, name: i.k === 'ph' ? i.name || i.pl || '' : i.name, lines: C.lines(items[k + 1].t), ps: i.k === 'ph' ? i.ps : [], at: null, pts: [] };
-        if (i.k === 'ph') { s.pts = i.ps.filter(p => p.la != null).map(p => [p.lo, p.la]); if (!s.pts.length && i.lat != null) s.pts = [[i.lon, i.lat]]; s.at = middle(s.pts); } else if (i.lat != null) { s.at = [i.lon, i.lat]; s.pts = [s.at]; }
-        if (!s.at && find) { const t = i.k === 'ev' ? i.loc || (/flight|airport|→|✈/i.test(i.name) ? i.name : '') : i.name; const f = t && find(t, near); if (f) { s.at = f.at; s.pts = [f.at]; s.guess = f.name; } }
+        if (i.k === 't') return; const s = { k: i.k, key: i.id, id: i.id, y: d.y, n, m: i.m, e: i.e, t: C.daysBetween(trip.start, d.y) * 1440 + i.m, name: i.k === 'ph' ? i.name || i.pl || '' : i.name, spot: C.isSpot(i), g: i.g, u: i.u, loc: i.loc, lines: C.lines(items[k + 1].t), ps: i.k === 'ph' ? i.ps : [], at: null, pts: [] };
+        if (i.k === 'ph') { s.spots = spotsOf(i); s.pts = i.ps.filter(p => s.spots.has(p.i)).map(p => s.spots.get(p.i)); if (!s.pts.length && i.lat != null) s.pts = [[i.lon, i.lat]]; s.at = middle(s.pts); } else if (i.lat != null) { s.at = [i.lon, i.lat]; s.pts = [s.at]; }
+        if (!s.at && find) { const t = i.g ? '' : i.k === 'ev' ? i.loc || (/flight|airport|→|✈/i.test(i.name) ? i.name : '') : i.name; const f = t && find(t, near); if (f) { s.at = f.at; s.pts = [f.at]; s.guess = f.name; } }
         if (s.at) near = s.at; out.push(s);
       });
     }
-    const nth = {}; for (const s of out) if (s.at && s.k === 'ph') s.no = nth[s.y] = (nth[s.y] || 0) + 1; // (each day's photo places in order: 1, 2, 3 …)
+    const nth = {}; for (const s of out) if (s.at && (s.k === 'ph' || s.spot)) s.no = nth[s.y] = (nth[s.y] || 0) + 1; // (each day's places in order: 1, 2, 3 …)
     let last = null; for (const s of out) { if (s.at) last = s.at; else s.near = last; } last = null; for (let i = out.length - 1; i >= 0; i--) { if (out[i].at) last = out[i].at; else if (!out[i].near) out[i].near = last; }
     return out;
   }
@@ -102,7 +110,7 @@
   const TOP = 19;
   /** Everything that gets a pin: each photo and video with a spot, and boxes without pictures. rank: who represents a group (its box's best picture first). */
   function pins(sl) {
-    const out = []; sl.forEach((s, i) => { if (s.k === 'ph') { const lead = C.highlights({ items: [{ k: 'ph', ps: s.ps }] }, 1)[0]; s.ps.forEach(p => { const at = p.la != null ? [p.lo, p.la] : s.at; if (at) out.push({ at, i, p, rank: (p === lead ? 1e6 : 0) + (p.v ? 0 : 1e3) + s.ps.length }); }); } else if (s.at) out.push({ at: s.at, i, p: null, rank: -1 }); }); return out;
+    const out = []; sl.forEach((s, i) => { if (s.k === 'ph') { const lead = C.highlights({ items: [{ k: 'ph', ps: s.ps }] }, 1)[0]; s.ps.forEach(p => { const at = s.spots.get(p.i) || s.at; if (at) out.push({ at, i, p, rank: (p === lead ? 1e6 : 0) + (p.v ? 0 : 1e3) + s.ps.length }); }); } else if (s.at) out.push({ at: s.at, i, p: null, rank: -1 }); }); return out;
   }
   /**
    * The pins grouped for every zoom (0 to 19): at each, no two are closer than R pixels. Groups only ever split when you zoom in, and
