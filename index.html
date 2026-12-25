@@ -151,7 +151,7 @@ dialog h3{margin:0;font-size:20px;letter-spacing:-.01em}
 <script src="core.js"></script><script src="story.js"></script>
 <script>
 'use strict';
-const VERSION = 'v0.9.0';
+const VERSION = 'v0.9.1';
 const QC_API = 'https://script.google.com/macros/s/AKfycbwU8qelrseDFTHXNETvmTqIobQbjvwMC-EVyqC_p3Rvkg1Q3a6S8_VKNYnVRkECr5HlUg/exec'; // QuickCal's script (your calendar)
 const QD_API = 'https://script.google.com/macros/s/AKfycbyEXIx58CI760jZR__R5T2XIV9dQp0C__SHWW9l9KOZ0fH1izhA7NRHqepf6ZWrq5lc9Q/exec'; // where the diary is saved online: your own Google account (gym-script/Diary.js, beside QuickGym's)
 const C = Core, $ = id => document.getElementById(id), app = $('app'), dlg = $('dlg');
@@ -466,9 +466,10 @@ app.addEventListener('paste', e => { // dashes from Notes come off: the page dra
   if (!e.target.dataset || !e.target.dataset.k) return;
   const s = (e.clipboardData || {}).getData ? e.clipboardData.getData('text/plain') : ''; if (!s) return;
   e.preventDefault(); { const l = C.mapLink(s); if (l && s.trim().split('\n').length < 4) return useLink(newSpot(e.target), l); } // (a Google Maps link becomes that place, right there)
-  const v = s.replace(/\r/g, '').split('\n').map(C.clean).filter((l, i, a) => l || a.length === 1).join('\n');
-  if (!document.execCommand('insertText', false, v)) { const x = e.target; x.setRangeText(v, x.selectionStart, x.selectionEnd, 'end'); x.dispatchEvent(new Event('input', { bubbles: true })); }
+  putLines(e.target, s);
 });
+/** Puts pasted lines where the cursor is (also on the map's cards). */
+function putLines(x, s) { const v = s.replace(/\r/g, '').split('\n').map(C.clean).filter((l, i, a) => l || a.length === 1).join('\n'); if (!document.execCommand('insertText', false, v)) { x.setRangeText(v, x.selectionStart, x.selectionEnd, 'end'); x.dispatchEvent(new Event('input', { bubbles: true })); } }
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.fix input,#ttl')) e.target.blur(); const g = e.target.closest('.grip'), k = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (g && k) { e.preventDefault(); const id = g.closest('.fix').dataset.id; DAY.items = C.settle(C.move(DAY.items, id, k), [id]); saveDay(tripOf(V.t), DAY); keep(draw); card(id).querySelector('.grip').focus(); } });
 app.addEventListener('focusout', e => { const n = e.target.dataset && e.target.dataset.nm, i = n && DAY && DAY.items.find(x => x.id === n); if (i && i.k === 'ev' && !i.g && !i.name) { i.name = evName(i); delete i.own; e.target.value = i.name; saveDay(tripOf(V.t), DAY); }
   setTimeout(() => { if (V.s === 'day' && !DRAG && !VIEW && !SWIPE && !typing() && !dlg.open) { const t = tripOf(V.t); trimDay(); if (t && (WAIT || fillEvents(t, DAY))) { WAIT = false; saveDay(t, DAY, 1); keep(draw); } } soon(600); }, 350); });

@@ -140,6 +140,20 @@
     for (const x of l.slice().sort((a, b) => b.w - a.w || a.i - b.i)) { if (keep.size >= most) break; keep.add(x.i); } return [...keep].sort((a, b) => a - b);
   }
 
+  // ---------- from one view of the map to the next ----------
+  /**
+   * The way between two views ({center, zoom, pitch, bearing, padding}), as at(0) to at(1): close ones slide, far ones rise first and come down again (van Wijk & Nuij, "Smooth and efficient zooming and panning", as the map's own flights).
+   * size: the screen's longer side. S: how much there is to see on the way; a street further is under 1, across the world about 13.
+   */
+  function path(a, b, size) {
+    const rho = 1.35, r2 = rho * rho, p = merc(a.center), q = merc(b.center), dx = q[0] - p[0] - Math.round(q[0] - p[0]), dy = q[1] - p[1], w0 = size, w1 = size * 2 ** (a.zoom - b.zoom), d = Math.hypot(dx, dy) * 512 * 2 ** a.zoom, far = d > .5, r = w => { const x = (w1 * w1 - w0 * w0 + (w ? -1 : 1) * r2 * r2 * d * d) / (2 * (w ? w1 : w0) * r2 * d); return -Math.asinh(x); };
+    const r0 = far ? r(0) : 0, L = far ? (r(1) - r0) / rho : Math.abs(Math.log(w1 / w0)) / rho, ok = L > 1e-6, turn = ((b.bearing - a.bearing + 540) % 360) - 180, mix = (x, y, t) => x + (y - x) * t, cap = z => z < 4 ? 0 : (z - 4) * 10, flat = a.pitch <= cap(a.zoom) + 1 && b.pitch <= cap(b.zoom) + 1; // (high up it looks straight down)
+    return { S: L, at(t) {
+      if (t <= 0) return a; if (t >= 1) return b; const s = t * L, k = far && ok ? Math.cosh(r0) / Math.cosh(r0 + rho * s) : ok ? Math.exp((w1 < w0 ? -1 : 1) * rho * s) : 1, u = far && ok ? w0 * (Math.cosh(r0) * Math.tanh(r0 + rho * s) - Math.sinh(r0)) / r2 / d : t, zoom = a.zoom - Math.log2(k), pitch = mix(a.pitch, b.pitch, t);
+      return { center: unmerc([p[0] + dx * u, p[1] + dy * u]), zoom, pitch: flat ? Math.min(pitch, Math.max(cap(zoom), 0)) : pitch, bearing: a.bearing + turn * t, padding: Object.fromEntries(Object.keys(b.padding || {}).map(k => [k, mix((a.padding || b.padding)[k] || 0, b.padding[k], t)])) };
+    } };
+  }
+
   // ---------- keeping the map for later: which squares of it ----------
   /** The squares around every spot, zoom by zoom, until `most` of them: everywhere gets the same detail. */
   function squares(pts, most, deep) {
@@ -177,6 +191,6 @@
   /** The trip in numbers, for its first card. */
   function numbers(sl, way) { const ps = sl.flatMap(s => s.ps || []), days = new Set(sl.filter(s => s.y).map(s => s.y)), v = ps.filter(p => p.v).length; return { days: days.size, km: Math.round(way.reduce((a, l) => a + l.km, 0)), photos: ps.length - v, videos: v, lost: sl.filter(s => (s.k === 'ph' || s.k === 'ev') && !s.at).length }; }
 
-  const api = { slides, ranges, dayColor, route, arc, soft, unroll, walker, reach, pins, groups, leaves, splits, film, squares, places, find, search, numbers, merc, unmerc, km, spotOf, middle, nameOf, TOP };
+  const api = { slides, ranges, dayColor, route, arc, soft, unroll, walker, reach, pins, groups, leaves, splits, film, path, squares, places, find, search, numbers, merc, unmerc, km, spotOf, middle, nameOf, TOP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Story = api;
 })(typeof self !== 'undefined' ? self : this);
