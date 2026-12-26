@@ -56,7 +56,7 @@ const sigOf = (t, days) => JSON.stringify([t.id, t.start, t.name, days.map(d => 
 function load(t) {
   const days = daysOf(t), sig = sigOf(t, days); T = t; if (sig === SIG) return false; const key = sl[cur] && sl[cur].key, same = SIG.startsWith('["' + t.id + '"'); SIG = sig; ASKED = [];
   sl = S.slides(t, days, known); way = S.route(sl); pn = S.pins(sl); lev = S.groups(pn, 74); own = []; FIRST = new Map(); pn.forEach((p, k) => { if (!FIRST.has(p.i)) FIRST.set(p.i, k); }); PS = new Map(sl.flatMap(s => s.ps || []).map(p => [p.i, p])); cur = same ? Math.max(0, sl.findIndex(s => s.key === key)) : 0;
-  if (map && map.getSource('way')) { map.getSource('way').setData(lines()); clearPins(); } if (on) { const o = q('.mcard.open') && same && key; cards(); mark(); pins(); if (o && sl[cur].key === o) open(rail().children[cur], 1); } resolve(); return true;
+  if (map && map.getSource('way')) { map.getSource('way').setData(lines()); clearPins(); } if (on) { cards(); mark(); pins(); } resolve(); return true;
 }
 /** Which group each pin is in at this zoom. */
 const owner = z => own[z] || (own[z] = (() => { const o = new Int32Array(pn.length); lev[z].forEach((c, k) => S.leaves(c).forEach(i => { o[i] = k; })); return o; })());
@@ -100,7 +100,7 @@ function tap(c) {
 
 // ---------- the camera ----------
 /** The part of the screen that's free: under the buttons, over the cards. */
-function free() { const b = q('.mb').getBoundingClientRect(), h = box.clientHeight, top = parseFloat(getComputedStyle(q('.mtop')).height) || 64; return snap ? { top: 30, bottom: 26, left: 20, right: 20 } : { top, bottom: clamp(h - b.top + 10, 60, h * .62), left: 18, right: 18 }; }
+function free() { const b = grown(() => q('.mb').getBoundingClientRect()), h = box.clientHeight, top = parseFloat(getComputedStyle(q('.mtop')).height) || 64; return snap ? { top: 30, bottom: 26, left: 20, right: 20 } : { top, bottom: clamp(h - b.top + 10, 60, h * .62), left: 18, right: 18 }; }
 /** The middle of some spots. A trip across the world is seen from further south (or north), so the way there bends over the globe as a flight does. */
 function wide(pts) { const r = S.reach(pts); if (!r || r.deg < 14) return r; const at = [r.at[0], r.at[1] * mix(1, .5, clamp((r.deg - 14) / 26, 0, 1))]; return { at, deg: Math.max(...pts.map(p => S.km(at, p))) / 111.2 }; }
 /** Where to look so that all these spots are in sight. */
@@ -118,7 +118,7 @@ function whole(now) { const p = everywhere(); if (p.length) fly(p, { max: 13, pi
 const about = s => s.k === 'sum' ? everywhere() : s.pts.length ? s.pts : sl.filter(x => x.y === s.y).flatMap(x => x.pts), upto = s => s.k === 'sum' ? { max: 13, pitch: 0 } : s.pts.length ? null : { max: 14 };
 /** Goes to a moment. how: 'rail' (you swiped there), 'pin' (you touched it: the map stays), 'day' (the whole day in sight). */
 function choose(i, how) {
-  i = clamp(i, 0, sl.length - 1); const was = cur; cur = i; const s = sl[i]; DAYON = how === 'day' ? s.y : ''; if (was !== i) shut(); mark(); lit(); if (how !== 'rail') { FOL = null; railTo(i); } faces(); if (!map || how === 'pin' || (how === 'rail' && !CALM.matches)) return;
+  i = clamp(i, 0, sl.length - 1); const was = cur; cur = i; const s = sl[i]; DAYON = how === 'day' ? s.y : ''; STAYS = how === 'pin'; if (how === 'day' || (s.k === 'sum' && how !== 'rail')) shut(); if (was !== i && noting()) document.activeElement.blur(); opened(); mark(); lit(); if (how !== 'rail') { FOL = null; railTo(i); } faces(); if (!map || how === 'pin' || (how === 'rail' && !CALM.matches)) return;
   if (s.k === 'sum') return whole(); const pts = how === 'day' ? sl.filter(x => x.y === s.y).flatMap(x => x.pts) : about(s); if (pts.length) fly(pts, how === 'day' ? { max: 14 } : upto(s)); nextOnes();
 }
 /** The line up to here in full (or only that day's, when you chose a day), the rest faint; the day's number lit. */
@@ -134,15 +134,15 @@ function card(s, i) {
   if (s.k === 'sum') { const { n, line } = numbersLine(); return '<article class="mcard sum" data-i="0"><div class="mt"><b>' + esc(T.name) + '</b><small>' + line + '</small>' + (n.lost ? '<button class="mlost" data-a="maplost">' + (n.lost === 1 ? '1 moment has no place' : n.lost + ' moments have no place') + '</button>' : '') + '</div></article>'; }
   const lead = s.ps.length ? C.highlights({ items: [{ k: 'ph', ps: s.ps }] }, 1)[0] : null;
   const no = s.no ? '<i class="no">' + s.no + '</i>' : ''; return '<article class="mcard" style="--d:' + tint(s) + ';--ink:' + INK() + '" data-i="' + i + '">' + (lead ? '<button class="mpic" data-a="mapsee" data-p="' + lead.i + '" aria-label="' + C.count(s.ps) + '"><span></span>' + (s.ps.length > 1 ? '<i class="pc">' + IC.stack + s.ps.length + '</i>' : lead.v ? '<i class="pv">' + I.play + '</i>' : '') + no + '</button>' : '<span class="mico">' + no + (s.k === 'day' ? IC.pen : s.spot ? I.pin : /flight|✈|airport/i.test(s.name + (s.guess || '')) ? IC.plane : I.cal) + '</span>') +
-    '<button class="mt" data-a="mapopen" aria-expanded="false"><small>' + when(s) + '</small><b>' + esc(title(s)) + '</b>' + '<span class="mw">' + esc(s.lines.join(' · ')) + '</span></button><div class="mmore" hidden></div>' + (!s.at && s.k !== 'day' ? '<button class="btn madd" data-a="mapplace" aria-label="Add its place">' + I.pin + 'Place</button>' : '') + '</article>';
+    '<button class="mt" data-a="mapopen" aria-expanded="false"><small>' + when(s) + '</small><b>' + esc(title(s)) + '</b>' + '<span class="mw">' + esc(s.lines.join(' · ')) + '</span></button><div class="mmore"></div>' + (!s.at && s.k !== 'day' ? '<button class="btn madd" data-a="mapplace" aria-label="Add its place">' + I.pin + 'Place</button>' : '') + '</article>';
 }
 function cards() {
   const ys = [...new Set(sl.filter(s => s.y).map(s => s.y))]; q('.mdays').innerHTML = (sl.length > 1 ? '<button class="mgo" data-a="mapplay" aria-label="Play the trip">' + IC.play + 'Play</button>' : '') + '<button data-a="mapday" data-n="" aria-label="The whole trip">All</button>' + ys.map(y => { const n = C.daysBetween(T.start, y) + 1; return '<button data-a="mapday" class="md" style="--d:' + tint({ n }) + ';--ink:' + INK() + '" data-n="' + y + '" aria-label="Day ' + n + ', ' + C.fmtDay(y, true) + '">' + n + '</button>'; }).join('');
-  q('.mrail').innerHTML = sl.map(card).join(''); railTo(cur, 1); faces();
+  const o = q('.mcard.open .mbody'), y = o ? o.scrollTop : 0; q('.mrail').innerHTML = sl.map(card).join(''); railTo(cur, 1); faces(); opened(); if (y && q('.mcard.open .mbody')) q('.mcard.open .mbody').scrollTop = y;
 }
 /** Only the cards near the one you're at load their pictures. */
-function faces() { const r = q('.mrail').children; for (let k = Math.max(0, cur - 4); k <= Math.min(r.length - 1, cur + 4); k++) r[k].querySelectorAll('[data-p]').forEach(face); }
-let GOAL = null, GOALT = 0, HELD = 0, FOL = null, STEP = 0; const rail = () => q('.mrail'), place = () => { const r = rail(), c = r.children; if (c.length < 2) return 0; const x = clamp(r.scrollLeft / (c[1].offsetLeft - c[0].offsetLeft), 0, c.length - 1), n = Math.round(x); return Math.abs(x - n) < .004 ? n : x; }; // (which card is in the middle: 2.5 is halfway from the third to the fourth)
+function faces() { const r = q('.mrail').children; for (let k = Math.max(0, cur - 4); k <= Math.min(r.length - 1, cur + 4); k++) r[k].querySelectorAll(':scope>[data-p]').forEach(face); }
+let GOAL = null, GOALT = 0, HELD = 0, FOL = null, STEP = 0, STAYS = false, ROLL = 0, RESTT = 0; const rail = () => q('.mrail'), place = () => { const r = rail(), c = r.children; if (c.length < 2) return 0; const x = clamp(r.scrollLeft / (c[1].offsetLeft - c[0].offsetLeft), 0, c.length - 1), n = Math.round(x); return Math.abs(x - n) < .004 ? n : x; }; // (which card is in the middle: 2.5 is halfway from the third to the fourth)
 function railTo(i, now) { const r = rail(), c = r.children; if (!c[i]) return; const x = c.length > 1 ? i * (c[1].offsetLeft - c[0].offsetLeft) : 0; if (Math.abs(r.scrollLeft - x) < 2) return; GOAL = i; GOALT = performance.now() + (now ? 120 : 1600); r.scrollTo({ left: x, behavior: now || CALM.matches || Math.abs(r.scrollLeft - x) > 2400 ? 'instant' : 'smooth' }); }
 /**
  * The map goes with the cards, as far as your finger does (owner, 2026-12-25: "there is a delay when going to the next one, so you have to wait for the zoom"). Until v0.9.0 it waited for the cards to rest and then flew for 0.7 to 2.6 seconds.
@@ -150,13 +150,14 @@ function railTo(i, now) { const r = rail(), c = r.children; if (!c[i]) return; c
  * Not while the app itself moves the cards (GOAL), nor when you've put your finger on the map meanwhile (HELD).
  */
 function swiped() {
-  if (!on || play || pick) return; const x = place(); if (GOAL != null) { if (Math.abs(x - GOAL) < .02 || performance.now() > GOALT) GOAL = null; else return; }
-  const was = cur, i = Math.round(x), go = map && !HELD && !CALM.matches; if (go && !FOL && Math.abs(x - was) > .02) { box.classList.remove('free'); FOL = { c: clamp(was, x - 1, x + 1), from: { i: was, v: seen() }, views: new Map(), room: closed(), t: 0, key: '', way: null }; if (Math.abs(was - x) > 1) FOL.from.i = FOL.c = x > was ? Math.ceil(x) - 1 : Math.floor(x) + 1; }
+  if (!on || play || pick) return; ROLL = performance.now(); clearTimeout(RESTT); RESTT = setTimeout(rested, 260); const x = place(); if (GOAL != null) { if (Math.abs(x - GOAL) < .02 || performance.now() > GOALT) GOAL = null; else return; }
+  const was = cur, i = Math.round(x), go = map && !HELD && !CALM.matches; if (go && !FOL && Math.abs(x - was) > .02) { FOL = { hand: STAYS || box.classList.contains('free'), c: clamp(was, x - 1, x + 1), from: { i: was, v: seen() }, views: new Map(), room: free(), t: 0, key: '', way: null }; box.classList.remove('free'); if (Math.abs(was - x) > 1) FOL.from.i = FOL.c = x > was ? Math.ceil(x) - 1 : Math.floor(x) + 1; }
   if (i !== was) choose(i, 'rail'); if (FOL) { FOL.moved = performance.now(); if (!STEP) STEP = requestAnimationFrame(step); }
 }
 const seen = () => ({ center: map.getCenter().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), padding: { ...map.getPadding() } });
-/** The free part of the screen when no card is open. */
-function closed() { const p = free(), o = q('.mcard.open'), c = o && [...rail().children].find(e => e !== o); if (c) p.bottom -= o.offsetHeight - c.offsetHeight; return p; }
+/** Something wanted to draw the cards anew while they were moving: now it may. */
+const rolling = () => performance.now() - ROLL < 240;
+function rested() { if (!LATE || !on || noting()) return; const x = place(); if (rolling() || Math.abs(x - Math.round(x)) > .02) { RESTT = setTimeout(rested, 260); return; } LATE = 0; show(T); }
 /** The view at card i. One with no place at all keeps the one before it. */
 function view(i) { const F = FOL; if (F.from && F.from.i === i) return F.from.v; let v = F.views.get(i); if (!v) { let k = i, s = sl[k], p = about(s); while (!p.length && k > 0) { s = sl[--k]; p = about(s); } v = look(p, { ...upto(s), room: F.room }) || seen(); F.views.set(i, v); } return v; }
 function step(now) {
@@ -164,20 +165,32 @@ function step(now) {
   if (Math.abs(x - F.c) > 1.25) { const n = x > F.c ? Math.ceil(x) - 1 : Math.floor(x) + 1; F.from = { i: n, v: seen() }; F.c = n; F.key = ''; } // (several cards behind: straight to where you are now)
   const d = x - F.c, was = F.c; if (d) { const lo = d > 0 ? Math.floor(F.c) : Math.ceil(F.c) - 1, key = lo + (F.from ? '+' + F.from.i : ''); if (F.key !== key) { F.key = key; F.lo = lo; F.way = S.path(view(lo), view(lo + 1), Math.max(box.clientWidth, box.clientHeight)); } const most = dt / 1000 * 13 / Math.max(F.way.S, .5); F.c = Math.abs(d) < .001 ? x : F.c + clamp(d * (1 - Math.exp(-dt / 45)), -most, most); F.c = clamp(F.c, F.lo, F.lo + 1); }
   if (F.c !== was) { map.jumpTo(F.way.at(F.c - F.lo)); if (F.from && Math.abs(F.c - F.from.i) >= 1) F.from = null; }
-  if (F.c === x && now - F.moved > 160) { if (Math.abs(x - Math.round(x)) < .02) { FOL = null; nextOnes(); } return; } STEP = requestAnimationFrame(step); // (a finger that rests halfway: it goes on with the next movement)
+  if (F.c === x && now - F.moved > 160) { if (Math.abs(x - Math.round(x)) < .02) { const s = sl[cur], p = F.from && !F.hand ? about(s) : [], v = look(p, { ...upto(s), room: F.room }), a = v && map.project(v.center), b = v && map.project(map.getCenter()); FOL = null; if (v && (Math.hypot(a.x - b.x, a.y - b.y) > 10 || Math.abs(map.getZoom() - v.zoom) > .08)) fly(p, upto(s)); nextOnes(); } return; } // (back at the card you came from, and the map was still on its way to it when you began: on it goes)
+   STEP = requestAnimationFrame(step); // (a finger that rests halfway: it goes on with the next movement)
 }
 /** The map around the cards next to this one is fetched meanwhile, so it's there when you get to it: the four squares in the middle. */
 let NEXTT = 0; const HAVE = new Set();
 function nextOnes() { clearTimeout(NEXTT); NEXTT = setTimeout(() => { if (!on || play || pick || FOL || navigator.onLine === false) return; for (const s of [sl[cur + 1], sl[cur - 1]]) { const v = s && s.pts.length && look(s.pts); if (!v) continue; const z = clamp(Math.floor(v.zoom), 3, 14), [x, y] = S.merc(v.center).map(n => n * 2 ** z - .5); for (const a of [0, 1]) for (const b of [0, 1]) { const k = [z, Math.floor(x) + a, Math.floor(y) + b].join('/'); if (!HAVE.has(k)) { HAVE.add(k); square(k).catch(() => HAVE.delete(k)); } } } }, 350); }
-/** A card opened up: every word and every picture of that moment. again: it was open before the cards were drawn anew. */
-function open(e, again) {
-  const i = +e.dataset.i, s = sl[i], m = e.querySelector('.mmore'); if (e.classList.contains('open')) return shut(); shut(); const h = e.offsetHeight;
-  m.innerHTML = notes(s) + (s.ps.length > 1 ? '<div class="mpics">' + s.ps.map(p => '<button class="mpic" data-a="mapsee" data-p="' + p.i + '" aria-label="' + (p.v ? 'Video' : 'Photo') + ', ' + C.fmtTime(p.s / 60) + '"><span></span>' + (p.v ? '<i class="pv">' + I.play + '</i>' : '') + '</button>').join('') + '</div>' : '') +
-    '<div class="macts"><button class="btn" data-a="mapread">Open ' + dayName(s) + '</button>' + (s.at && s.k !== 'day' ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(mapUrl({ k: s.k, u: s.u, g: s.g, name: s.name, loc: s.loc, lat: s.at[1], lon: s.at[0] })) + '">Google Maps</a><button class="btn" data-a="mapplace" aria-label="Change its place">Place</button>' : '') + '</div>'; m.hidden = false; e.classList.add('open'); e.querySelector('.mt').setAttribute('aria-expanded', 'true');
-  const see = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { see.unobserve(x.target); face(x.target); } }), { root: q('.mrail'), rootMargin: '300px' }); m.querySelectorAll('[data-p]').forEach(x => see.observe(x)); if (again) return; grow(e, h); if (map && s.pts.length) fly(s.pts);
+/**
+ * Opened up: every word and every picture of a moment. All cards are open then, and all as tall (--tall), so going to the next one changes nothing but the place: until v0.9.1 only one was open, and it fell shut halfway through the swipe
+ * (owner, 2026-12-25: "When swiping in this expanded screen, it never goes to where you expect it. Bugs out"). A swipe sideways is always for the next card, wherever on the card it begins: what's inside only scrolls up and down. Never put
+ * something that scrolls sideways in here again, and no overscroll-behavior: contain for x: the iPhone keeps the swipe inside then. The cards near the one you're at have it all ready (fill).
+ */
+const tall = () => box.classList.contains('wide'), watch = e => { if (!SEE) SEE = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { SEE.unobserve(x.target); face(x.target); } }), { root: rail(), rootMargin: '300px', scrollMargin: '300px' }); SEE.observe(e); }; let SEE = null;
+function fill(k) {
+  const e = rail().children[k], m = e && e.querySelector('.mmore'), s = sl[k]; if (!m || m.firstChild) return;
+  m.innerHTML = '<div class="mbody">' + notes(s) + (s.ps.length > 1 ? '<div class="mpics">' + s.ps.map(p => '<button class="mpic" data-a="mapsee" data-p="' + p.i + '" aria-label="' + (p.v ? 'Video' : 'Photo') + ', ' + C.fmtTime(p.s / 60) + '"><span></span>' + (p.v ? '<i class="pv">' + I.play + '</i>' : '') + '</button>').join('') + '</div>' : '') +
+    '</div><div class="macts"><button class="btn" data-a="mapread">Open ' + dayName(s) + '</button>' + (s.k === 'day' ? '' : (s.at ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(mapUrl({ k: s.k, u: s.u, g: s.g, name: s.name, loc: s.loc, lat: s.at[1], lon: s.at[0] })) + '">Google Maps</a>' : '') + '<button class="btn" data-a="mapplace" aria-label="' + (s.at ? 'Change its place' : 'Add its place') + '">Place</button>') + '</div>';
+  m.querySelectorAll('[data-p]').forEach((x, n) => { if (n < 15) face(x); else watch(x); });
 }
-function shut() { const e = q('.mcard.open'); if (!e) return; if (noting()) document.activeElement.blur(); const h = e.offsetHeight; e.classList.remove('open'); const m = e.querySelector('.mmore'); m.hidden = true; m.innerHTML = ''; e.querySelector('.mt').setAttribute('aria-expanded', 'false'); grow(e, h); }
-const grow = (e, h) => { if (!CALM.matches && e.offsetHeight !== h) e.animate([{ height: h + 'px' }, { height: e.offsetHeight + 'px' }], { duration: 220, easing: EASE }); };
+/** The one you're at is the open one; the next ones are ready. */
+function opened() { const c = rail().children, w = tall(); if (w) for (const k of [cur, cur + 1, cur - 1, cur + 2, cur - 2]) fill(k); for (const e of c) { const o = w && e === c[cur], m = e.querySelector('.mmore'); if (m) m.inert = !o; if (e.classList.contains('open') !== o) { e.classList.toggle('open', o); const b = e.querySelector('button.mt'); if (b) b.setAttribute('aria-expanded', o); } } }
+const beside3 = () => [cur - 1, cur, cur + 1].map(k => rail().children[k]).filter(Boolean);
+function open() { const s = sl[cur]; if (tall()) { shut(); return s.pts.length ? fly(s.pts) : undefined; } const l = beside3(), h = l.map(e => e.offsetHeight); box.classList.add('wide'); opened(); l.forEach((e, k) => grow(e, h[k])); if (map && s.pts.length) fly(s.pts); }
+function shut() { if (!tall()) return; if (noting()) document.activeElement.blur(); const l = beside3(), h = l.map(e => e.offsetHeight); box.classList.remove('wide'); opened(); rail().querySelectorAll('.mmore').forEach(m => { m.innerHTML = ''; }); l.forEach((e, k) => grow(e, h[k])); }
+/** Cards grow and shrink. grown: measures as if they were done with that (the map was framed for a closed card when one opened, with the place under the buttons). */
+let GROWS = []; const grow = (e, h) => { if (CALM.matches || e.offsetHeight === h) return; const a = e.animate([{ height: h + 'px' }, { height: e.offsetHeight + 'px' }], { duration: 220, easing: EASE }); GROWS.push(a); a.onfinish = a.oncancel = () => { GROWS = GROWS.filter(x => x !== a); }; };
+function grown(f) { const l = GROWS, t = l.map(a => a.currentTime); l.forEach(a => { a.currentTime = 219.9; }); try { return f(); } finally { l.forEach((a, k) => { a.currentTime = t[k]; }); } }
 
 // ---------- writing on the map ----------
 /**
@@ -191,11 +204,12 @@ function wrote(x) {
   const d = daysOf(T).find(d => d.y === s.y) || { y: s.y, title: '', items: C.tidy([]) }, k = s.id ? d.items.findIndex(i => i.id === s.id) : -1; if (s.id && k < 0) return; d.items[k + 1].t = s.lines.join('\n'); saveDay(T, d);
 }
 /** Up on the keyboard, and never higher than what's left of the screen. */
-function raise() { const v = window.visualViewport, w = noting(), up = w && v ? Math.max(0, Math.round(box.clientHeight - v.height - v.offsetTop)) : 0, m = q('.mb'); box.classList.toggle('noting', w); m.style.transform = up > 40 ? 'translateY(' + -(up - (m.querySelector('.mleg').offsetHeight + parseFloat(getComputedStyle(m).paddingBottom) - 4)) + 'px)' : ''; box.style.setProperty('--more', w && v ? Math.max(120, Math.round(v.height - (up > 40 ? 190 : 330))) + 'px' : ''); }
+function raise() { const v = window.visualViewport, w = noting(), up = w && v ? Math.max(0, Math.round(box.clientHeight - v.height - v.offsetTop)) : 0, m = q('.mb'); box.classList.toggle('noting', w); m.style.transform = up > 40 ? 'translateY(' + -(up - (m.querySelector('.mleg').offsetHeight + parseFloat(getComputedStyle(m).paddingBottom) - 4)) + 'px)' : ''; box.style.setProperty('--most', w && v ? Math.max(210, Math.round(v.height - (up > 40 ? 90 : 210))) + 'px' : ''); }
 function writing() {
   box.addEventListener('input', e => { if (e.target.closest('.mnotes')) wrote(e.target); }); box.addEventListener('focusin', e => { if (e.target.closest('.mnotes')) raise(); });
   box.addEventListener('focusout', e => { if (!e.target.closest('.mnotes')) return; const l = C.lines(e.target.value).join('\n'); if (l !== e.target.value) { e.target.value = l; wrote(e.target); } setTimeout(() => { raise(); if (noting()) return; if (LATE) { LATE = 0; if (on) show(T); } else SIG = sigOf(T, daysOf(T)); }, 0); });
   box.addEventListener('paste', e => { if (!e.target.closest || !e.target.closest('.mnotes')) return; const s = (e.clipboardData || {}).getData ? e.clipboardData.getData('text/plain') : ''; if (!s) return; e.preventDefault(); putLines(e.target, s); });
+  box.addEventListener('click', e => { const x = e.target.matches('.mcard.open .mbody') && e.target.querySelector('textarea'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } const c = tall() && e.target.closest('.mcard:not(.open)'); if (c && !e.target.closest('[data-a]')) choose(+c.dataset.i); }); // (below the words is for writing too, as on the day's page; what shows of the next card only takes you there)
   if (window.visualViewport) for (const n of ['resize', 'scroll']) visualViewport.addEventListener(n, () => { if (noting() || box.classList.contains('noting')) raise(); });
 }
 
@@ -302,7 +316,7 @@ async function setPlace(all) {
   toast((ids.size > 1 ? ids.size + ' moments are' : 'It’s') + ' on the map.', 0, 5000, [['Undo', () => { const e = getDay(t, y), o = JSON.parse(was); e.items = e.items.map(i => o.find(x => x.id === i.id) || i); saveDay(t, e); load(t); if (on) whole(); }]]);
   if (next && next.key !== s.key) { pick = null; go({ s: 'map', t: T.id, pick: next.key }, 'swap'); if (pick) pick.skipped = sk; } else { cur = Math.max(0, sl.findIndex(x => x.key === s.key)); BACK = 1; goBack(); }
 }
-let BACK = 0, LEFT = ''; // (LEFT: the trip and moment the map was left at; coming back to that one, it's still just as it was)
+let BACK = 0, WIDE = false, LEFT = ''; // (LEFT: the trip and moment the map was left at; coming back to that one, it's still just as it was)
 
 // ---------- keeping the trip's map on the phone ----------
 /** Only when you ask, at most 3,000 squares and 50 MB, four at a time: what the map's makers allow. */
@@ -335,7 +349,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && pla
 Object.assign(act, {
   mapplay: start, mapstop: end, maphold() { if (play) hold(!play.hold); }, mapprev() { skip(-1); }, mapnext() { skip(1); }, mapagain() { end(); start(); }, mapall() { choose(0); },
   mapday(b) { const y = b.dataset.n; if (!y) return choose(0); choose(sl.findIndex(s => s.y === y), 'day'); },
-  mapopen(b) { const e = b.closest('.mcard'), i = +e.dataset.i; if (i !== cur) return choose(i); open(e); },
+  mapopen(b) { const e = b.closest('.mcard'), i = +e.dataset.i; if (i !== cur) return choose(i); open(); },
   mapsee(b) { const e = b.closest('.mcard'), i = +e.dataset.i; if (i !== cur) return choose(i); const s = sl[i], d = daysOf(T).find(x => x.y === s.y); openView(b.dataset.p, s.ps.map(p => ({ p, i: d.items.find(x => x.id === s.id) }))); },
   mapread() { const s = sl[cur]; V.at = s.key; note(); go({ s: 'day', t: T.id, y: s.y, hit: s.id || undefined, map: 1 }); },
   mapplace(b) { const s = sl[+b.closest('.mcard').dataset.i]; V.at = s.key; note(); go({ s: 'map', t: T.id, pick: s.key }); }, maplost() { if (dlg.open) dlg.close(); const l = lost()[0]; if (l) go({ s: 'map', t: T.id, pick: l.key }); },
@@ -344,14 +358,14 @@ Object.assign(act, {
   mapmenu() { const n = lost().length; sheet('<h3>Map</h3><div class="list">' + (n ? row('maplost', 'Add places <small>' + (n === 1 ? '1 moment has none' : n + ' moments have none') + '</small>') : '') + row('mapkeep', 'Keep this trip’s map on the phone <small>For when there’s no signal</small>') + '</div><p class="note">Photos bring their places along when Options, Location is on in the photo picker. Adding the same photos again fills in the ones that are missing.</p><p class="note">Map: OpenFreeMap, © OpenMapTiles, data from OpenStreetMap. Place search: Photon by komoot. Outlines: Natural Earth. Airports: OurAirports.</p>'); }
 });
 export function show(t) {
-  if (on && noting()) { LATE = 1; return; } build(); snap = null; box.classList.remove('snap'); const fresh = !on || !T || T.id !== t.id; on = true; box.hidden = false; const key = V.at; say(noMap && !map ? noMap : ''); const changed = load(t); if (fresh) { if (key) cur = Math.max(0, sl.findIndex(s => s.key === key)); else if (!changed) cur = 0; delete V.at; cards(); mark(); }
+  if (on && (noting() || (rolling() && !pick && !V.pick && T && T.id === t.id))) { LATE = 1; return; } build(); snap = null; box.classList.remove('snap'); const fresh = !on || !T || T.id !== t.id; on = true; box.hidden = false; const key = V.at; say(noMap && !map ? noMap : ''); const changed = load(t); if (fresh) { if (key) cur = Math.max(0, sl.findIndex(s => s.key === key)); else if (!changed) cur = 0; delete V.at; if (key && LEFT === t.id + key && WIDE) box.classList.add('wide'); cards(); mark(); }
   if (V.pick) return picker(V.pick); const back = pick, live = map && box.classList.contains('ready'); unpick(); if (live && fresh) map.resize();
   if (fresh || back) { const stay = fresh && map && !changed && key && LEFT === t.id + key; const see = () => { if (!on || pick || play) return; if (stay) return pins(); if (cur && sl[cur].pts.length) choose(cur); else whole(fresh); pins(); }; if (live) see(); else (STILL || Promise.resolve()).then(() => on && make()).then(() => { if (!on) return; map.resize(); see(); map.once('idle', () => ready()); setTimeout(ready, 450); }).catch(() => {}); } BACK = 0; if (live) pins(); // (drawing it at full size for the first time takes a moment: that waits until nothing moves)
 }
 /** Stops making the trip page's picture (something was touched, or another page comes). */
 export function quit() { if (!snap) return; snap = null; box.classList.remove('snap'); if (!on) box.hidden = true; clearPins(); if (map) map.stop(); }
 /** soft: it stays in sight while the app moves on to the next page, and goes when that's done (gone). */
-export function hide(soft) { if (!on) return; if (play) end(); unpick(); shut(); on = false; FOL = null; LEFT = T.id + (sl[cur] || {}).key; if (map) map.stop(); if (!soft) gone(); }
+export function hide(soft) { if (!on) return; if (play) end(); unpick(); WIDE = tall(); shut(); on = false; FOL = null; LEFT = T.id + (sl[cur] || {}).key; if (map) map.stop(); if (!soft) gone(); }
 export function gone() { if (on || snap || box.hidden) return; box.hidden = true; if (!V.map) clearPins(); /* (a day opened from here: coming back, everything is just as it was) */ box.querySelectorAll(':scope>.mtile,:scope>.fix').forEach(e => e.remove()); }
 /** The back button: true when it only left something on the map. */
 export function back() { if (play) { end(); return true; } if (pick) { goBack(); return true; } return false; }
